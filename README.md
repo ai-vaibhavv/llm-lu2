@@ -1,54 +1,53 @@
 # GRPO fine-tuning of Qwen2.5-0.5B-Instruct for arithmetic
 
-This submission fine-tunes `Qwen/Qwen2.5-0.5B-Instruct` with Group Relative Policy Optimization (GRPO,
-DeepSeekMath, arXiv 2402.03300), using TRL's `GRPOTrainer` and a LoRA adapter, on the provided arithmetic
-question-answer pairs. Both the base model and the fine-tuned model are scored with the provided, unmodified
-`evaluate_checkpoint.py`.
+This project trains `Qwen/Qwen2.5-0.5B-Instruct` on the given arithmetic questions with GRPO, the
+reinforcement learning method from the DeepSeekMath paper. We use TRL's `GRPOTrainer` and train a small LoRA
+adapter. The base model and the trained model are both scored with the given `evaluate_checkpoint.py`, which we
+did not change.
 
 ## Results
 
-| Model | Test accuracy (100 questions) |
+| Model | Test accuracy on 100 questions |
 |---|---|
-| `Qwen/Qwen2.5-0.5B-Instruct` (baseline) | 30.00 % (30/100) |
-| GRPO + LoRA (`checkpoint/`) | **80.00 % (80/100)** |
-| **Change** | **+50.00 percentage points** (+166.7 % relative) |
+| `Qwen/Qwen2.5-0.5B-Instruct`, no training | 30.00% (30/100) |
+| GRPO with LoRA, the adapter in `checkpoint/` | 80.00% (80/100) |
+| Change | +50.00 percentage points, or +166.7% relative |
 
-Both rows come from the provided evaluator at its default settings: greedy decoding, `max_new_tokens=512`,
-`batch_size=1`, `seed=42`, and the boxed-answer prompt.
+Both numbers come from the given evaluator with its default settings. It uses greedy decoding, at most 512 new
+tokens, batch size 1, seed 42 and the boxed-answer prompt.
 
-## Contents
+## What is in the submission
 
 ```
-report.pdf                     one-page report (page 2: references and failure-case appendix)
+report.pdf                     the report, one page plus references and failure examples
 README.md                      this file
-checkpoint/                    the submitted LoRA adapter, loadable with evaluate_checkpoint()
+checkpoint/                    the trained LoRA adapter, it loads with evaluate_checkpoint()
   adapter_config.json          names the base model Qwen/Qwen2.5-0.5B-Instruct
-  adapter_model.safetensors    LoRA weights (r=16, 8.8M parameters)
+  adapter_model.safetensors    LoRA weights, rank 16, 8.8M parameters
   tokenizer.json, tokenizer_config.json, chat_template.jinja
 code/
-  evaluate_checkpoint.py       provided evaluator, unchanged
-  configs/grpo_lora.yaml       every hyperparameter of the submitted run
-  src/data.py                  reads the question/answer files, builds the evaluator's prompt, splits off validation
-  src/rewards.py               GRPO rewards: exact-match correctness (the evaluator's parser) and boxed format
-  src/train.py                 training entry point: GRPO + LoRA, validation every 25 steps, best checkpoint kept
-  src/validate.py              runs the provided evaluate() on the validation split during training
-  src/evaluate.py              baseline and checkpoint evaluation through the provided evaluator
-  src/failures.py              failure analysis: error kinds and questions fixed/broken by training
-  src/plots.py                 the report's training/outcome figure
-  src/config.py                YAML config loading with command-line overrides
-  requirements.txt             pinned dependency versions (Python 3.13)
+  evaluate_checkpoint.py       the given evaluator, unchanged
+  configs/grpo_lora.yaml       all hyperparameters of the submitted run
+  src/data.py                  reads the data files, builds the evaluator's prompt, makes the validation split
+  src/rewards.py               the two rewards: correct answer and boxed format
+  src/train.py                 training script with GRPO and LoRA
+  src/validate.py              scores the validation set during training with the given evaluate()
+  src/evaluate.py              scores the base model or a checkpoint on the test set
+  src/failures.py              sorts wrong answers by type and compares two runs
+  src/plots.py                 draws Fig. 2 of the report
+  src/config.py                reads the YAML config and command-line overrides
+  requirements.txt             exact package versions for Python 3.13
   pyproject.toml, uv.lock      the same versions for uv
 ```
 
 ## Requirements
 
-- Python 3.13
-- One NVIDIA GPU with CUDA. The run used an RTX PRO 6000 (96 GB); training uses about 60 GB with these settings.
-- About 2 GB of disk space for the base model, which is downloaded from the Hugging Face Hub on first use.
+You need Python 3.13 and one NVIDIA GPU with CUDA. We used an RTX PRO 6000 with 96 GB, and training used about
+60 GB. The base model is about 1 GB and is downloaded from the Hugging Face Hub the first time it is needed.
 
 ## Installation
 
-From `code/`, with pip:
+Run these commands inside `code/`:
 
 ```bash
 python3.13 -m venv .venv
@@ -56,32 +55,32 @@ source .venv/bin/activate
 pip install -r requirements.txt
 ```
 
-or with [uv](https://docs.astral.sh/uv/): `uv sync --locked`, then prefix every command below with `uv run`.
+If you use [uv](https://docs.astral.sh/uv/), run `uv sync --locked` and put `uv run` in front of every command
+below.
 
-## Dataset preparation
+## Data
 
-The dataset is not included. Copy the provided files into `code/data/`:
+The dataset is not part of the submission. Copy the two given files into `code/data/`:
 
 ```
-code/data/train.txt   666,566 question/answer pairs (alternating lines)
-code/data/test.txt    100 question/answer pairs, the benchmark
+code/data/train.txt   666,566 question and answer pairs, one line each
+code/data/test.txt    100 question and answer pairs, the benchmark
 ```
 
-Nothing else needs preparing. `src/train.py` makes the split itself, with seed 42:
+You do not need to prepare anything else. The training script makes the split itself with seed 42. It shuffles
+`train.txt`, keeps 200 pairs as a validation set and samples 1,600 training questions from the rest. The
+validation pairs are saved to `runs/<name>/validation.txt`.
 
-1. It shuffles `train.txt` and holds out 200 pairs as a validation set, saved to `runs/<name>/validation.txt`.
-2. It samples 1,600 training prompts from the remaining pairs.
+The test file is only used for the two test evaluations. It is never used for training, rewards, tuning or choosing
+the checkpoint. None of its questions appear in `train.txt`.
 
-`test.txt` is used only for the baseline and final evaluations, never for training, rewards, tuning or checkpoint
-selection. No test question appears in `train.txt`.
+## How to run
 
-## Usage
-
-Run all commands from `code/`.
+All commands run from `code/`.
 
 ### 1. Baseline
 
-Scores the untrained base model with the provided `evaluate()` (about 4 min):
+This scores the base model with the given `evaluate()`. It takes about 4 minutes.
 
 ```bash
 python -m src.evaluate --name baseline
@@ -89,34 +88,33 @@ python -m src.evaluate --name baseline
 
 ### 2. Training
 
-200 GRPO steps, about 36 min on one RTX PRO 6000:
+This runs 200 GRPO steps. It took 36 minutes on one RTX PRO 6000.
 
 ```bash
 python -m src.train --config configs/grpo_lora.yaml --name grpo-lora
 ```
 
-The run saves a checkpoint every 25 steps (`runs/grpo-lora/checkpoint-<step>/`) and scores each one on the 200
-validation pairs with the provided `evaluate()`; the scores go to `runs/grpo-lora/validation.jsonl`. At the end it
-copies the checkpoint with the best validation accuracy to `runs/grpo-lora/best/`. The submitted checkpoint is
-step 200, at 80.0 % validation accuracy.
+The script saves a checkpoint every 25 steps in `runs/grpo-lora/checkpoint-<step>/`. After each save it scores
+the 200 validation questions with the given `evaluate()` and writes the score to `runs/grpo-lora/validation.jsonl`.
+At the end it copies the checkpoint with the best validation score to `runs/grpo-lora/best/`. In our run the best
+step was 200, with 80.0% on validation.
 
-### 3. Evaluation of a trained checkpoint
+### 3. Test evaluation
 
-The submitted adapter:
+To score the submitted adapter:
 
 ```bash
 python -m src.evaluate --name final --checkpoint ../checkpoint
 ```
 
-or a checkpoint you trained yourself: `python -m src.evaluate --name final --checkpoint runs/grpo-lora/best`.
-This calls the provided `evaluate_checkpoint()` with its default settings. The results JSON is written to
-`results/<name>/`.
+To score a checkpoint you trained yourself, use `--checkpoint runs/grpo-lora/best` instead. Both commands call
+the given `evaluate_checkpoint()` with its default settings and write a JSON file to `results/<name>/`.
 
-The provided script works directly too: set `checkpoint_path = ROOT / "../checkpoint"` in
-`evaluate_checkpoint.py` and run `python evaluate_checkpoint.py`. Its `__main__` block uses `batch_size=4`; the
-reported numbers use the default `batch_size=1`.
+You can also run the given script directly. Set `checkpoint_path = ROOT / "../checkpoint"` in
+`evaluate_checkpoint.py` and run `python evaluate_checkpoint.py`. Note that its `__main__` block uses batch size
+4, while our reported numbers use the default batch size of 1.
 
-### 4. Failure analysis (optional)
+### 4. Failure analysis, optional
 
 ```bash
 python -m src.failures results/final/<file>.json --baseline results/baseline/<file>.json --output failures.md
@@ -124,39 +122,40 @@ python -m src.plots --run runs/grpo-lora --baseline results/baseline/<file>.json
     --final results/final/<file>.json --output figure
 ```
 
-The first command counts error kinds and lists the questions fixed, broken or still wrong after training. The
-second draws the report's Fig. 2.
+The first command counts the types of wrong answers and lists which questions training fixed or broke. The
+second one draws Fig. 2 of the report.
 
-## Method summary
+## Method
 
-| | |
+| Setting | Value |
 |---|---|
-| Base model | `Qwen/Qwen2.5-0.5B-Instruct`, bf16, frozen |
-| Adapter | LoRA r=16, alpha=32, dropout 0.05, on q/k/v/o/gate/up/down projections (8.8M trainable, 1.75 %) |
-| GRPO | G=8 completions per prompt, 8 prompts per update, 200 steps (1,600 prompts, one pass) |
-| Objective | DeepSeekMath GRPO loss (`loss_type: grpo`), group mean/std advantages, KL beta=0.04, clip epsilon=0.2, one update per batch |
-| Optimizer | learning rate 3e-4, cosine schedule, 10 warmup steps |
-| Sampling | temperature 1.0, up to 512 completion tokens |
-| Reward | 1.0 if the last `\boxed{}` equals the answer (the evaluator's `numeric_answer`), plus 0.2 for exactly one boxed number |
-| Prompt | the evaluator's prompt exactly: question + boxed-answer instruction, chat template |
-| Checkpoint selection | best validation accuracy (200 held-out training pairs, greedy) over steps 0, 25, ..., 200 |
+| Base model | `Qwen/Qwen2.5-0.5B-Instruct` in bf16, kept frozen |
+| Adapter | LoRA with rank 16, alpha 32 and dropout 0.05 on the q, k, v, o, gate, up and down projections. This is 8.8M trainable parameters, 1.75% of the model |
+| GRPO | 8 answers per question, 8 questions per update, 200 steps, 1,600 questions seen once |
+| Loss | the DeepSeekMath GRPO loss with group-normalized advantages, KL weight 0.04, clip 0.2 and one update per batch |
+| Optimizer | learning rate 3e-4 with cosine decay and 10 warmup steps |
+| Sampling | temperature 1.0 and at most 512 new tokens |
+| Reward | 1 if the last `\boxed{}` holds the right number, checked with the evaluator's own parser, plus 0.2 if the answer has exactly one boxed number |
+| Prompt | the same prompt the evaluator uses |
+| Checkpoint choice | the best validation score over steps 0, 25, 50 and so on up to 200 |
 
 ## Reproducibility
 
-- **Seed:** 42 for the validation split, the prompt sample and TRL (`data.seed`, `grpo.seed`).
-- **Configuration:** every hyperparameter is in `configs/grpo_lora.yaml`. A run writes its resolved config,
-  git commit and command-line overrides to `runs/<name>/meta.json`. Any field can be overridden, e.g.
+- The seed is 42 for the validation split, the training sample and TRL.
+- Every hyperparameter is in `configs/grpo_lora.yaml`. Each run saves its full config, its git commit and any
+  command-line overrides in `runs/<name>/meta.json`. You can change a setting from the command line, for example
   `--set grpo.max_steps=100`.
-- **Determinism:** evaluation is greedy and repeatable. GRPO samples completions at temperature 1.0 on the GPU, so
-  a new training run gives a very similar but not bit-identical adapter.
-- **Software:** Python 3.13, torch 2.15.0 (CUDA 13.2 build), transformers 5.22.2, trl 1.17.1, peft 0.21.2,
-  accelerate 1.15.0, datasets 5.2.0.
-- **Hardware and time:** one NVIDIA RTX PRO 6000 Blackwell (96 GB). Training took 36 min; each test evaluation
-  took about 4 min.
+- Evaluation is greedy, so it gives the same result every time. Training samples answers at temperature 1.0 on
+  the GPU, so a new run gives a similar adapter but not exactly the same one.
+- Software: Python 3.13, torch 2.15.0 with CUDA 13.2, transformers 5.22.2, trl 1.17.1, peft 0.21.2, accelerate
+  1.15.0 and datasets 5.2.0.
+- Hardware: one NVIDIA RTX PRO 6000 Blackwell with 96 GB. Training took 36 minutes and each test evaluation took
+  about 4 minutes.
 
 ## References
 
-- Z. Shao et al., *DeepSeekMath: Pushing the Limits of Mathematical Reasoning in Open Language Models*,
-  arXiv:2402.03300, 2024.
-- TRL `GRPOTrainer`: https://huggingface.co/docs/trl/grpo_trainer
-- E. J. Hu et al., *LoRA: Low-Rank Adaptation of Large Language Models*, ICLR 2022.
+- Z. Shao et al. DeepSeekMath: Pushing the Limits of Mathematical Reasoning in Open Language Models. Technical
+  report, DeepSeek-AI, 2024.
+- L. von Werra et al. TRL: Transformer Reinforcement Learning. https://github.com/huggingface/trl
+- E. J. Hu et al. LoRA: Low-Rank Adaptation of Large Language Models. ICLR 2022.
+  https://iclr.cc/virtual/2022/poster/6319

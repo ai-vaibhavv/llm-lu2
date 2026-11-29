@@ -50,7 +50,5 @@
 \draw[->] (group.east) -- ++(1.2mm,0) |- (A2.west);
 \draw[->] (group.east) -- ++(1.2mm,0) |- (AG.west);
 \draw[->, dashed] (ref.south) -- ++(0,-2.2mm) coordinate (klturn) -| ([xshift=3mm]policy.south);
-\node[anchor=north, inner sep=1pt, fill=white] at ($(klturn)+(-10mm,-0.6mm)$) {\tiny $-\beta\,\mathbb{D}_{\mathrm{KL}}[\pi_\theta\Vert\pi_{\text{ref}}]$, $\beta{=}0.04$};
-\draw[->, dashed] (AG.south) -- ++(0,-8.5mm) coordinate (upturn) -| ([xshift=-3mm]policy.south);
-\node[anchor=north, inner sep=1pt] at ($(upturn)+(-33mm,0)$) {\tiny clipped policy-gradient update with $A_i=(r_i-\mathrm{mean}(\mathbf r))/\mathrm{std}(\mathbf r)$ on every token of $o_i$};
+\draw[->, dashed] (AG.south) -- ++(0,-5mm) coordinate (upturn) -| ([xshift=-3mm]policy.south);
 \end{tikzpicture}
