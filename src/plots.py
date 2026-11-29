@@ -58,21 +58,21 @@ def draw(run_dir: Path, baseline: Path, final: Path, output: Path) -> None:
         "o-",
         color=BLUE,
         markersize=3,
-        label="validation (greedy)",
+        label="validation",
     )
     accuracy.plot(
         steps,
         [100 * h["rewards/correctness_reward/mean"] for h in history],
         color=GREY,
         linewidth=0.8,
-        label="train reward (sampled)",
+        label="train reward",
     )
     accuracy.axhline(
         100 * sum(r["correct"] for r in before) / len(before),
         color=RED,
         linestyle="--",
         linewidth=0.8,
-        label="test, base model",
+        label="test, base",
     )
     accuracy.plot(
         [validation[-1]["step"]],
@@ -80,7 +80,7 @@ def draw(run_dir: Path, baseline: Path, final: Path, output: Path) -> None:
         "*",
         color=RED,
         markersize=8,
-        label="test, selected checkpoint",
+        label="test, GRPO",
     )
     accuracy.set(xlabel="GRPO step", ylabel="accuracy (%)", ylim=(0, 125), title="(a) accuracy")
     accuracy.set_yticks([0, 25, 50, 75, 100])
