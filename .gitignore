@@ -1,0 +1,14 @@
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.ruff_cache/
+.pytest_cache/
+.env
+.molab/*
+!.molab/README.md
+runs/
+results/
+*.safetensors
+*.bin
+*.pt
