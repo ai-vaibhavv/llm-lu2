@@ -82,8 +82,9 @@ def draw(run_dir: Path, baseline: Path, final: Path, output: Path) -> None:
         markersize=8,
         label="test, selected checkpoint",
     )
-    accuracy.set(xlabel="GRPO step", ylabel="accuracy (%)", ylim=(0, 100), title="(a) accuracy")
-    accuracy.legend(fontsize=6, loc="lower right", frameon=False)
+    accuracy.set(xlabel="GRPO step", ylabel="accuracy (%)", ylim=(0, 125), title="(a) accuracy")
+    accuracy.set_yticks([0, 25, 50, 75, 100])
+    accuracy.legend(fontsize=5.5, loc="upper left", ncol=2, frameon=False)
 
     length.plot(steps, [h["completions/mean_length"] for h in history], color=BLUE)
     length.set(xlabel="GRPO step", ylabel="tokens", title="(b) mean completion length")
