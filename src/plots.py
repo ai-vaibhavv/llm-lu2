@@ -20,7 +20,6 @@ LABELS = {
 }
 BLUE = "#0F4D92"
 GREY = "#767676"
-RED = "#B64342"
 
 
 def training_history(run_dir: Path) -> list[dict]:
@@ -41,7 +40,7 @@ def training_history(run_dir: Path) -> list[dict]:
 
 
 def draw(run_dir: Path, baseline: Path, final: Path, output: Path) -> None:
-    """Draw the three panels and save them as PDF and PNG.
+    """Draw the training curves and the test outcomes, and save them as PDF and PNG.
 
     Args:
         run_dir: the submitted run's folder.
@@ -55,50 +54,26 @@ def draw(run_dir: Path, baseline: Path, final: Path, output: Path) -> None:
         json.loads(line) for line in (run_dir / "validation.jsonl").read_text().splitlines()
     ]
     before, after = load_run(baseline), load_run(final)
-    final_accuracy = sum(r["correct"] for r in after) / len(after)
 
-    figure, (accuracy, length, kinds) = plt.subplots(
-        1, 3, figsize=(7.1, 1.55), layout="constrained"
-    )
+    figure, (accuracy, kinds) = plt.subplots(1, 2, figsize=(5.2, 1.6), layout="constrained")
 
-    steps = [h["step"] for h in history]
     accuracy.plot(
         [v["step"] for v in validation],
         [100 * v["accuracy"] for v in validation],
         "o-",
         color=BLUE,
         markersize=3,
-        label="validation",
+        label="validation (greedy)",
     )
     accuracy.plot(
-        steps,
+        [h["step"] for h in history],
         [100 * h["rewards/correctness_reward/mean"] for h in history],
         color=GREY,
         linewidth=0.8,
-        label="train reward",
+        label="train reward (sampled)",
     )
-    accuracy.axhline(
-        100 * sum(r["correct"] for r in before) / len(before),
-        color=RED,
-        linestyle="--",
-        linewidth=0.8,
-        label="test, base",
-    )
-    accuracy.plot(
-        [validation[-1]["step"]],
-        [100 * final_accuracy],
-        "*",
-        color=RED,
-        markersize=8,
-        label="test, GRPO",
-    )
-    accuracy.set(xlabel="GRPO step", ylabel="accuracy (%)", ylim=(0, 125), title="(a) accuracy")
-    accuracy.set_yticks([0, 25, 50, 75, 100])
-    accuracy.legend(fontsize=5.5, loc="upper left", ncol=2, frameon=False)
-
-    length.plot(steps, [h["completions/mean_length"] for h in history], color=BLUE)
-    length.set(xlabel="GRPO step", ylabel="tokens", title="(b) mean completion length")
-    length.set_ylim(bottom=0)
+    accuracy.set(xlabel="GRPO step", ylabel="accuracy (%)", ylim=(0, 100), title="(a) training")
+    accuracy.legend(fontsize=6, loc="lower right", frameon=False)
 
     counts_before = Counter(r["failure"] for r in before)
     counts_after = Counter(r["failure"] for r in after)
@@ -122,10 +97,10 @@ def draw(run_dir: Path, baseline: Path, final: Path, output: Path) -> None:
         label="GRPO",
     )
     kinds.set_xticks(list(positions), [LABELS[k] for k in KINDS], rotation=25, ha="right")
-    kinds.set(ylabel="test questions", title="(c) test outcomes")
+    kinds.set(ylabel="test questions", title="(b) test outcomes")
     kinds.legend(fontsize=6, frameon=False)
 
-    for axis in (accuracy, length, kinds):
+    for axis in (accuracy, kinds):
         axis.spines[["top", "right"]].set_visible(False)
     figure.savefig(output.with_suffix(".pdf"))
     figure.savefig(output.with_suffix(".png"), dpi=300)
