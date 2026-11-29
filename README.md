@@ -136,13 +136,14 @@ You can also run the given script directly. Set `checkpoint_path = ROOT / "../ch
   the GPU, so a new run gives a similar adapter but not exactly the same one.
 - Software: Python 3.13, torch 2.15.0 with CUDA 13.2, transformers 5.22.2, trl 1.17.1, peft 0.21.2, accelerate
   1.15.0 and datasets 5.2.0.
-- Hardware: one NVIDIA RTX PRO 6000 Blackwell with 96 GB. Training took 36 minutes and each test evaluation took
-  about 4 minutes.
+- Hardware: one NVIDIA RTX PRO 6000 Blackwell with 96 GB on molab [4]. Training took 36 minutes and each test
+  evaluation took about 4 minutes.
 
 ## References
 
-- Z. Shao et al. DeepSeekMath: Pushing the Limits of Mathematical Reasoning in Open Language Models. Technical
-  report, DeepSeek-AI, 2024.
-- L. von Werra et al. TRL: Transformer Reinforcement Learning. https://github.com/huggingface/trl
-- E. J. Hu et al. LoRA: Low-Rank Adaptation of Large Language Models. ICLR 2022.
-  https://iclr.cc/virtual/2022/poster/6319
+1. Z. Shao et al. DeepSeekMath: Pushing the Limits of Mathematical Reasoning in Open Language Models. Technical
+   report, DeepSeek-AI, 2024.
+2. L. von Werra et al. TRL: Transformer Reinforcement Learning. https://github.com/huggingface/trl
+3. E. J. Hu et al. LoRA: Low-Rank Adaptation of Large Language Models. ICLR 2022.
+   https://iclr.cc/virtual/2022/poster/6319
+4. marimo team. molab: hosted marimo notebooks with GPUs. https://molab.marimo.io

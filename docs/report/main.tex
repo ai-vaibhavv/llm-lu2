@@ -79,7 +79,7 @@ vaibhav.prajapati@utn.de}}
 \section{Experimental Setup}
 \begin{itemize}
   \item Qwen2.5-0.5B-Instruct~\cite{qwen2024qwen25} is frozen and a LoRA adapter~\cite{hu2022lora} (8.8M
-        parameters, 1.75\%) is trained with TRL~\cite{vonwerra2020trl} and PEFT~\cite{mangrulkar2022peft}.
+        parameters, 1.75\%) is trained with TRL~\cite{vonwerra2020trl} and PEFT~\cite{mangrulkar2022peft} on one NVIDIA RTX PRO 6000 GPU on molab~\cite{molab}.
   \item From \texttt{train.txt} (seed 42), 200 questions are kept for validation and 1{,}600 for training. The 100 test
         questions are used only for the two test runs.
   \item Training uses the evaluator's prompt. The reward is 1 if the last \verb|\boxed{}| holds the right number
