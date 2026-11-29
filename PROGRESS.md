@@ -79,13 +79,14 @@ Decisions taken from this:
 
 ## 4. Training
 
-Two runs side by side, identical except the learning rate: `lr2e-5` (config default) and `lr3e-4`
-(`--set grpo.learning_rate=3e-4`). The submitted checkpoint is the best **validation** accuracy over both
-runs and all their saved steps; test accuracy is computed only for that one checkpoint.
+One run, `lr2e-5` (user, 2026-11-29: the 3e-4 run was dropped). The submitted checkpoint is the saved step
+with the best **validation** accuracy; test accuracy is computed only for that one checkpoint.
 
-- [x] 4.1 Throughput: ~19 s/step alone (~190 steps/h); 500 steps + 11 validations ~2.8 h alone, ~4-5 h each
-      when the two share the GPU; session at ~1.4 h of 12
-- [ ] 4.2 Full run launched (commit …, config …, started …)
+- [x] 4.1 Throughput. Generation is ~10 s of each step: 128 completions x 512 tokens take 10.2 s with the KV
+      cache (112.5 s without; static cache + compile 10.3 s, no gain). vLLM needs torch 2.14, which conflicts
+      with the pinned torch 2.15.0, so it is not used. Two runs at once: 38 s/step each without MPS, 28.7 s/step
+      each with CUDA MPS. Gradient checkpointing off (`055aa69`)
+- [x] 4.2 `lr2e-5` launched under MPS (`055aa69`, `configs/grpo_lora.yaml`, 2026-11-29 ~16:50 CET)
 - [ ] 4.3 Reward and validation curves pulled back
 - [ ] 4.4 Checkpoint selected by **validation accuracy** only: `checkpoint-…` (val …%)
 
