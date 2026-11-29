@@ -30,28 +30,7 @@
 \title{\Large GRPO Fine-Tuning of Qwen2.5-0.5B-Instruct for Arithmetic}
 \author{\IEEEauthorblockN{Student Name --- LU2 Programming Assignment}}
 
-\twocolumn[{%
-\renewcommand\twocolumn[1][]{#1}%
 \maketitle
-\vspace{-5mm}
-\noindent
-\begin{minipage}[t]{0.5\textwidth}
-  \vspace{0pt}\centering
-  \resizebox{0.85\linewidth}{!}{\input{figures/grpo.tex}}
-  \captionof{figure}{GRPO, redrawn after DeepSeekMath Fig.~4. Orange is trained, blue is frozen. Dashed arrows are
-                     the KL penalty (upper) and the update with the advantages (lower).}
-  \label{fig:grpo}
-\end{minipage}\hfill
-\begin{minipage}[t]{0.47\textwidth}
-  \vspace{0pt}\centering
-  \includegraphics[width=\linewidth]{figures/training_and_outcomes.pdf}
-  \captionof{figure}{(a) Validation accuracy and training reward. (b) Test outcomes. \emph{Wrong}: wrong boxed
-                     number, \emph{no box}: no \texttt{\textbackslash boxed\{\}}, \emph{sign}: wrong sign, \emph{trunc.}:
-                     cut at 512 tokens, \emph{unread.}: no number in the box.}
-  \label{fig:curves}
-\end{minipage}
-\vspace{1.5mm}
-}]
 
 \section{How GRPO Works}
 \begin{itemize}
@@ -60,6 +39,26 @@
         model $\pi_{ref}$ keeps it close to the start.
   \item RLHF often uses PPO~\cite{schulman2017ppo}. It clips the token ratio $\pi_\theta/\pi_{\theta_{old}}$ to
         $[1-\varepsilon,1+\varepsilon]$ but needs a large value model.
+\end{itemize}
+
+\begin{figure}[!h]
+  \centering
+  \resizebox{0.9\linewidth}{!}{\input{figures/grpo.tex}}
+  \caption{GRPO, redrawn after DeepSeekMath Fig.~4. Orange is trained, blue is frozen. Dashed arrows are
+                     the KL penalty (upper) and the update with the advantages (lower).}
+  \label{fig:grpo}
+\end{figure}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\linewidth]{figures/training_and_outcomes.pdf}
+  \caption{(a) Validation accuracy and training reward. (b) Test outcomes. \emph{Wrong}: wrong boxed
+                     number, \emph{no box}: no \texttt{\textbackslash boxed\{\}}, \emph{sign}: wrong sign, \emph{trunc.}:
+                     cut at 512 tokens, \emph{unread.}: no number in the box.}
+  \label{fig:curves}
+\end{figure}
+
+\begin{itemize}
   \item GRPO~\cite{shao2024deepseekmath} removes the value model. For each question $q$ it samples a group of $G$
         outputs $\{o_1,\dots,o_G\}$ from the old policy and maximizes
         {\small\begin{equation}\begin{split}
