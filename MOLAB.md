@@ -79,6 +79,17 @@ checks that torch can see the GPU. It must end with `MOLAB_SETUP_DONE`. Every co
 runs with `UV_PROJECT_ENVIRONMENT=/marimo/work/venv uv run ...` from `/marimo/work/llm-lu2`. Below, `uvr` is
 short for that.
 
+### 5b. Start CUDA MPS (before any GPU run)
+
+```bash
+export CUDA_MPS_PIPE_DIRECTORY=/marimo/work/mps/pipe CUDA_MPS_LOG_DIRECTORY=/marimo/work/mps/log
+mkdir -p $CUDA_MPS_PIPE_DIRECTORY $CUDA_MPS_LOG_DIRECTORY && nvidia-cuda-mps-control -d
+```
+
+Every GPU job exports the same `CUDA_MPS_PIPE_DIRECTORY`. Measured 2026-11-29: two GRPO runs at once took 38 s/step
+each without MPS and 28.7 s/step each with it. Launch jobs with `PYTHONUNBUFFERED=1`, or their printed training
+logs only reach the log file when Python's buffer flushes.
+
 ### 6. Sanity check
 
 ```bash
@@ -99,7 +110,7 @@ Run the untrained baseline once per code change to the evaluation path, at the e
   must fit in what is left of the 12 h.
 - Launch long runs in the background with their log in `runs/<name>/train.log`, so a dropped notebook
   connection does not kill them:
-  `cd /marimo/work/llm-lu2 && UV_PROJECT_ENVIRONMENT=/marimo/work/venv nohup uv run python -m src.train --config configs/<name>.yaml > runs/<name>/train.log 2>&1 &`
+  `cd /marimo/work/llm-lu2 && PYTHONUNBUFFERED=1 UV_PROJECT_ENVIRONMENT=/marimo/work/venv CUDA_MPS_PIPE_DIRECTORY=/marimo/work/mps/pipe nohup uv run python -m src.train --config configs/<name>.yaml > runs/<name>/train.log 2>&1 &`
 - Data the code needs that exists only locally goes up with
   `uv run python scripts/upload_data.py LOCAL REMOTE URL TOKEN_FILE` (data only, never code; ~150 KB/s).
 
