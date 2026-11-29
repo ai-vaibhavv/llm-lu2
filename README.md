@@ -7,8 +7,8 @@ adapter, trained on the provided arithmetic question-answer pairs. The model is 
 | | Test accuracy (100 questions) |
 |---|---|
 | Base model `Qwen/Qwen2.5-0.5B-Instruct` | 30.00 % (30/100) |
-| GRPO + LoRA, `checkpoint/` | FINAL_ACCURACY |
-| Change | CHANGE |
+| GRPO + LoRA, `checkpoint/` | **80.00 % (80/100)** |
+| Change | **+50.00 percentage points** (+166.7 % relative) |
 
 ## Layout
 
@@ -17,7 +17,7 @@ report.pdf        one-page report
 checkpoint/       LoRA adapter (adapter_config.json names Qwen/Qwen2.5-0.5B-Instruct) + tokenizer files
 code/
   evaluate_checkpoint.py   provided evaluator, unchanged
-  src/                     data.py, rewards.py, train.py, validate.py, evaluate.py, failures.py, config.py
+  src/                     data.py, rewards.py, train.py, validate.py, evaluate.py, failures.py, plots.py, config.py
   configs/grpo_lora.yaml   every hyperparameter of the submitted run
   tests/                   pytest suite
   scripts/                 molab helpers and the packaging script
@@ -62,20 +62,21 @@ All commands run from `code/`.
 uv run python -m src.evaluate --name baseline
 ```
 
-**Training** (200 GRPO steps, about 37 min on one RTX PRO 6000):
+**Training** (200 GRPO steps, about 36 min on one RTX PRO 6000). The submitted run sets the learning rate to
+3e-4 on the command line; every other setting is in the config:
 
 ```bash
-uv run python -m src.train --config configs/grpo_lora.yaml --name grpo-lora
+uv run python -m src.train --config configs/grpo_lora.yaml --name grpo-lora-lr3e-4 --set grpo.learning_rate=3e-4
 ```
 
 This saves a checkpoint every 25 steps and scores each one on the 200 validation pairs with the provided
-`evaluate()`. It writes `runs/grpo-lora/validation.jsonl` and copies the step with the best validation
-accuracy to `runs/grpo-lora/best/`. The test set plays no part in the choice.
+`evaluate()`. It writes `runs/grpo-lora-lr3e-4/validation.jsonl` and copies the step with the best
+validation accuracy (step 200, 80.0 %) to `runs/grpo-lora-lr3e-4/best/`. The test set plays no part in the choice.
 
 **Evaluation of the trained checkpoint** (the provided `evaluate_checkpoint()` at its defaults):
 
 ```bash
-uv run python -m src.evaluate --name final --checkpoint runs/grpo-lora/best
+uv run python -m src.evaluate --name final --checkpoint runs/grpo-lora-lr3e-4/best
 ```
 
 or for the submitted adapter: `uv run python -m src.evaluate --name final --checkpoint ../checkpoint`.
@@ -92,7 +93,7 @@ uv run python -m src.failures results/final/<file>.json --baseline results/basel
 ## Reproducibility
 
 - **Seed 42** for the validation split, the prompt sample and TRL (`grpo.seed`).
-- **Hyperparameters:** all of them are in `configs/grpo_lora.yaml`. A run writes its commit, config and
+- **Hyperparameters:** all of them are in `configs/grpo_lora.yaml`, plus the learning-rate override above. A run writes its commit, config and
   overrides to `runs/<name>/meta.json`.
 - **Prompt:** training uses the evaluator's prompt exactly (question + `ANSWER_INSTRUCTION`, chat template).
 - **Evaluation settings:** identical for the baseline and the trained model (greedy, `max_new_tokens=512`,

@@ -1,0 +1,205 @@
+\documentclass[conference]{IEEEtran}
+\IEEEoverridecommandlockouts
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{capt-of}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,calc}
+\usepackage{enumitem}
+\usepackage{listings}
+\usepackage[hidelinks]{hyperref}
+\usepackage{cite}
+
+\setlist[itemize]{leftmargin=*, topsep=1pt, itemsep=0.5pt, parsep=0pt}
+\lstset{basicstyle=\scriptsize\ttfamily, breaklines=true, columns=fullflexible, frame=single,
+        framesep=2pt, xleftmargin=2pt, xrightmargin=2pt, aboveskip=2pt, belowskip=2pt}
+\setlength{\abovedisplayskip}{3pt}
+\setlength{\belowdisplayskip}{3pt}
+
+\begin{document}
+
+\title{\Large GRPO Fine-Tuning of Qwen2.5-0.5B-Instruct for Arithmetic}
+\author{\IEEEauthorblockN{Student Name --- LU2 Programming Assignment}}
+
+\twocolumn[{%
+\renewcommand\twocolumn[1][]{#1}%
+\maketitle
+\vspace{-5mm}
+\noindent
+\begin{minipage}[t]{0.5\textwidth}
+  \vspace{0pt}\centering
+  \resizebox{0.92\linewidth}{!}{\input{figures/grpo.tex}}
+  \captionof{figure}{GRPO here (after DeepSeekMath Fig.~4); orange trained (LoRA), blue frozen, rule-based reward.}
+  \label{fig:grpo}
+  \vspace{1mm}
+  \captionof{table}{Base model vs.\ GRPO (step 200, chosen by validation).}
+  \label{tab:results}
+  \footnotesize
+  \setlength{\tabcolsep}{3pt}
+  \begin{tabular}{@{}lrrr@{}}
+    \toprule
+                                        & Base              & GRPO                  & Change \\
+    \midrule
+    \textbf{Test accuracy} (100 q.)     & 30.00\% (30)      & \textbf{80.00\%} (80) & \textbf{+50.00 pp} \\
+    Validation accuracy (200 q.)        & 33.5\%            & 80.0\%                & +46.5 pp \\
+    Test tokens, prompt + output        & 29{,}276          & 19{,}334              & $-34.0$\% \\
+    Median output length (tokens)       & 224.5             & 129                   & $-42.5$\% \\
+    \bottomrule
+  \end{tabular}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.47\textwidth}
+  \vspace{0pt}\centering
+  \includegraphics[width=\linewidth]{figures/training_and_outcomes.pdf}
+  \captionof{figure}{(a) Validation accuracy (200 held-out training pairs, greedy) and correctness reward of sampled
+                     training outputs. (b) Test outcomes: \emph{wrong} = boxed number with a wrong value, \emph{no box} =
+                     no \texttt{\textbackslash boxed\{\}}, \emph{sign} = boxed value is $-$truth, \emph{trunc.} = cut at 512
+                     tokens, \emph{unread.} = box holds no number (Table~\ref{tab:failures}).}
+  \label{fig:curves}
+\end{minipage}
+\vspace{2mm}
+}]
+
+\section{How GRPO Works}
+\begin{itemize}
+  \item GRPO~\cite{shao2024deepseekmath} is PPO~\cite{schulman2017ppo} without a critic: the old policy samples $G$
+        outputs $o_i$ per question, and the group's rewards $r_i$ form the baseline (Fig.~\ref{fig:grpo}):
+        \begin{equation}\hat A_i=\bigl(r_i-\mathrm{mean}(\mathbf r)\bigr)/\mathrm{std}(\mathbf r)\ \ \text{on every token of } o_i.\label{eq:adv}\end{equation}
+        Equal rewards in a group give $\hat A_i=0$: no learning signal.
+  \item With token ratio $\rho_{i,t}=\pi_\theta/\pi_{\theta_\text{old}}$ and $\bar\rho_{i,t}$ its clip to
+        $[1-\epsilon,1+\epsilon]$, GRPO maximizes
+        \begin{equation}\textstyle\mathcal J=\frac1G\sum_i\frac1{|o_i|}\sum_t\bigl[\min(\rho_{i,t}\hat A_i,\bar\rho_{i,t}\hat A_i)-\beta\,\mathbb D_\mathrm{KL}\bigr];\label{eq:obj}\end{equation}
+        the clip bounds each step, $1/|o_i|$ weighs all outputs equally.
+  \item The KL term (in the loss, not the reward) holds $\pi_\theta$ near the frozen base model $\pi_\text{ref}$,
+        with the unbiased estimator~\cite{schulman2020kl}
+        \begin{equation}\textstyle\mathbb D_\mathrm{KL}=\frac{\pi_\text{ref}}{\pi_\theta}-\log\frac{\pi_\text{ref}}{\pi_\theta}-1\ge0.\label{eq:kl}\end{equation}
+\end{itemize}
+
+\section{Experimental Setup}
+\begin{itemize}
+  \item \textbf{Model:} Qwen2.5-0.5B-Instruct~\cite{qwen2024qwen25}, frozen, plus LoRA~\cite{hu2022lora} on all
+        projections (8.80M params, 1.75\%); TRL~\cite{vonwerra2020trl}, PEFT~\cite{mangrulkar2022peft}; one RTX PRO 6000.
+  \item \textbf{Data:} \texttt{train.txt} split with seed 42 into 200 validation pairs and 1{,}600 prompts; the 100
+        test pairs are disjoint from it and used only for the two test runs.
+  \item \textbf{Prompt, reward:} the evaluator's prompt; $r=r_\text{acc}+0.2\,r_\text{fmt}$: $r_\text{acc}=1$ if the last
+        \verb|\boxed{}| equals the answer (evaluator's parser), $r_\text{fmt}=1$ for one boxed number.
+  \item \textbf{Selection:} the given \texttt{evaluate()} scores validation every 25 steps; the best step is tested
+        like the base model, with \texttt{evaluate\_checkpoint()} at its defaults. Test answers play no part in training
+        or selection.
+\end{itemize}
+
+\section{Hyperparameters}
+\begin{itemize}
+  \item $G=8$; 8 prompts/update; 200 steps; $\beta=0.04$; one update per batch ($\mu=1$); $\epsilon=0.2$; learning rate $3{\times}10^{-4}$,
+        cosine; temperature 1.0; LoRA $r=16$, $\alpha=32$; seed 42 (Table~\ref{tab:hparams}).
+\end{itemize}
+
+\section{Results}
+\begin{itemize}
+  \item Test accuracy \textbf{30.00\%$\to$80.00\%}, \textbf{+50.00 pp} (\textbf{+166.7\%} relative,
+        Table~\ref{tab:results}): 53 fixed, 3 broken, 17 still wrong. Training: 36\,min.
+  \item Validation: 63.5\% at step 25, 60\% at 100, 80\% at 200, the submitted step (Fig.~\ref{fig:curves}a).
+\end{itemize}
+
+\section{Brief Analysis}
+\begin{itemize}
+  \item \textbf{Format first:} early groups mixed boxed and unboxed outputs, so Eq.~\eqref{eq:adv} rewarded boxing
+        (0.72$\to$0.98 in 15 steps); all 15 unboxed base answers vanished, 12 now correct.
+  \item \textbf{Shorter answers:} digit-by-digit tables lost carries (4 of 24 right) and 5 answers hit the 512-token
+        limit; such outputs got negative advantages in Eq.~\eqref{eq:obj}, and the median length fell 224.5$\to$129
+        without a length penalty.
+  \item \textbf{Only KL braked:} $\mu=1$ gives $\rho_{i,t}=1$, so the clip never acted; KL (Eq.~\eqref{eq:kl}) spiked to
+        3.7 at step 55 and validation fell to 60\% until the rate decayed.
+  \item \textbf{Arithmetic remains:} 16 of 20 errors (and all 3 broken answers) are carry slips on long numbers.
+        53\% of groups had equal rewards, so no gradient (Eq.~\eqref{eq:adv}): GRPO sharpens what it samples
+        (entropy 0.46$\to$0.20) but cannot add carrying.
+  \item \textbf{Phrasing:} ``$a$ less than $b$'' is now $b-a$ (1/4$\to$4/4); all 4 sign errors still read ``difference
+        between'' as $a-b$, not $|a-b|$, a rare phrasing. Examples: Appendix~\ref{app:examples}.
+\end{itemize}
+
+\bibliographystyle{IEEEtran}
+\bibliography{refs}
+
+\appendices
+
+\section{Hyperparameters}\label{app:hparams}
+\begin{table}[h]
+  \centering
+  \caption{All settings of the submitted run (\texttt{configs/grpo\_lora.yaml}, learning rate set on the command
+           line).}
+  \label{tab:hparams}
+  \footnotesize
+  \setlength{\tabcolsep}{3pt}
+  \begin{tabular}{@{}lp{0.62\columnwidth}@{}}
+    \toprule
+    Base model                     & Qwen/Qwen2.5-0.5B-Instruct, bf16, frozen \\
+    LoRA $r$ / $\alpha$ / dropout  & 16 / 32 / 0.05; q, k, v, o, gate, up, down \\
+    Trainable parameters           & 8{,}798{,}208 (1.75\% of 502.8M) \\
+    Group size $G$                 & 8 \\
+    Batch per update               & 32 outputs $\times$ 2 accumulation = 8 prompts $\times$ 8 \\
+    Steps / prompts                & 200 / 1{,}600 (one pass, 12{,}800 outputs) \\
+    Learning rate                  & $3{\times}10^{-4}$, cosine, 10 warmup steps \\
+    KL $\beta$ / clip $\epsilon$ / $\mu$ & 0.04 / 0.2 / 1 \\
+    Loss, advantage                & Eq.~\eqref{eq:obj}, Eq.~\eqref{eq:adv} \\
+    Sampling                       & temperature 1.0, up to 512 tokens \\
+    Reward                         & $r_\text{acc}+0.2\,r_\text{fmt}$ \\
+    Precision                      & bf16; gradient checkpointing off \\
+    Validation                     & 200 pairs of \texttt{train.txt}, every 25 steps, greedy \\
+    Seed                           & 42 (split, prompt sample, TRL) \\
+    Test evaluation                & greedy, 512 new tokens, batch 1, seed 42 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\section{Failure Cases on the Test Set}\label{app:examples}
+All 100 test responses of both models were read by hand. Table~\ref{tab:failures} counts outcomes by kind; the boxes
+compare both models on the same question, before and after GRPO (two kinds of fix and one regression; long answers cut
+at [\dots]).
+
+\begin{table}[h]
+  \centering
+  \caption{Test outcomes by kind (number of questions).}
+  \label{tab:failures}
+  \footnotesize
+  \setlength{\tabcolsep}{3pt}
+  \begin{tabular}{@{}lrrp{0.46\columnwidth}@{}}
+    \toprule
+    Kind (Fig.~\ref{fig:curves}b)  & Base & GRPO & Example \\
+    \midrule
+    Correct                 & 30   & 80   & \\
+    Wrong value             & 46   & 16   & $338743+356$ (339099) $\to$ 342309 \\
+    No \verb|\boxed{}|      & 14   & 0    & right value, not boxed \\
+    Sign error              & 4    & 4    & difference of $-170$ and 0.153475 $\to-170.153475$ \\
+    Truncated (512 tok.)    & 5    & 0    & digit-by-digit table never finished \\
+    Unreadable box          & 1    & 0    & \verb|\boxed{-10,797,908,2.6}| \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\noindent\textbf{Fixed: arithmetic} ($663536+18966$, truth 682502). Base, 310 tokens:
+\begin{lstlisting}
+1. **Align the numbers by their place values:** \begin{array}{r} 663536 \\ + 18966 \\ \end{array} [...] - Next digit to the left: \(3 + 8 + 1 = 12\) (write down 2 and carry over 1) [...] So, the sum of \(663536 + 18966\) is \(\boxed{672492}\).
+\end{lstlisting}
+GRPO, 104 tokens:
+\begin{lstlisting}
+[...] Let's do the addition step-by-step: \[663536 + 18966 = 682502\] So, the final answer is \(\boxed{682502}\).
+\end{lstlisting}
+
+\noindent\textbf{Fixed: phrasing} (What is $-1040.52799$ less than 567?, truth 1607.52799). Base:
+\begin{lstlisting}
+we need to perform the subtraction: \[ -1040.52799 - 567 = -1597.52799 \] So, \(-1040.52799\) is less than \(567\) by \(\boxed{-1597.52799}\).
+\end{lstlisting}
+GRPO:
+\begin{lstlisting}
+you need to subtract \(-1040.52799\) from 567. \[ 567 - (-1040.52799) = 567 + 1040.52799 \] [...] The final answer is \(\boxed{1607.52799}\).
+\end{lstlisting}
+
+\noindent\textbf{Broken} ($-27228-4779$, truth $-32007$). Base, 410 tokens: a muddled borrow-by-borrow derivation that
+still ends at \verb|\boxed{-32007}|. GRPO, 109 tokens:
+\begin{lstlisting}
+[...] Let's perform the subtraction: \[ -27228 - 4779 = -32027 \] So, the result is \(\boxed{-32027}\).
+\end{lstlisting}
+
+\end{document}

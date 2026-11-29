@@ -1,0 +1,56 @@
+\begin{tikzpicture}[
+    font=\scriptsize,
+    >={Stealth[length=1.6mm]},
+    box/.style={draw, rounded corners=1.5pt, minimum height=5.2mm, align=center, inner sep=2pt},
+    trained/.style={box, fill=orange!25},
+    frozen/.style={box, fill=blue!12},
+    plain/.style={box, fill=gray!8},
+    item/.style={draw, minimum width=5.5mm, minimum height=3.4mm, inner sep=0pt, fill=white},
+]
+\node[plain] (q) {$q$};
+\node[trained, right=3.5mm of q, minimum height=17mm] (policy) {Policy\\$\pi_\theta$\\{\tiny LoRA}};
+
+\node[item, right=4mm of policy.north east, anchor=north west, yshift=-0.6mm] (o1) {$o_1$};
+\node[item, below=0.9mm of o1] (o2) {$o_2$};
+\node[below=-0.6mm of o2] (odots) {$\vdots$};
+\node[item, below=-0.4mm of odots] (oG) {$o_G$};
+
+\node[frozen, right=4.5mm of o1, yshift=-1.2mm, minimum width=12mm] (reward) {Reward\\$r_{\text{acc}}{+}0.2\,r_{\text{fmt}}$};
+\node[frozen, right=4.5mm of oG, yshift=1mm, minimum width=12mm] (ref) {Reference\\$\pi_{\text{ref}}$};
+
+\node[item, right=4mm of reward, yshift=4.3mm] (r1) {$r_1$};
+\node[item, below=0.9mm of r1] (r2) {$r_2$};
+\node[below=-0.6mm of r2] (rdots) {$\vdots$};
+\node[item, below=-0.4mm of rdots] (rG) {$r_G$};
+
+\node[plain, right=3.5mm of r2, yshift=-1.8mm, minimum height=15mm] (group) {Group\\comp.};
+
+\node[item, right=3.5mm of group.north east, anchor=north west, yshift=-0.2mm] (A1) {$A_1$};
+\node[item, below=0.9mm of A1] (A2) {$A_2$};
+\node[below=-0.6mm of A2] (Adots) {$\vdots$};
+\node[item, below=-0.4mm of Adots] (AG) {$A_G$};
+
+\draw[->] (q) -- (policy);
+\draw[->] (policy.east) -- ++(1.5mm,0) |- (o1.west);
+\draw[->] (policy.east) -- ++(1.5mm,0) |- (o2.west);
+\draw[->] (policy.east) -- ++(1.5mm,0) |- (oG.west);
+\coordinate (bus) at ($(o1.east)+(2mm,0)$);
+\draw (o1.east) -- (bus) -- (bus |- oG.east) -- (oG.east);
+\draw (o2.east) -- (o2.east -| bus);
+\draw[->] (bus |- reward.west) -- (reward.west);
+\draw[->] (bus |- ref.west) -- (ref.west);
+\draw[->] (reward.east) -- ++(1.2mm,0) |- (r1.west);
+\draw[->] (reward.east) -- ++(1.2mm,0) |- (r2.west);
+\draw[->] (reward.east) -- ++(1.2mm,0) |- (rG.west);
+\coordinate (rbus) at ($(r1.east)+(1.8mm,0)$);
+\draw (r1.east) -- (rbus) -- (rbus |- rG.east) -- (rG.east);
+\draw (r2.east) -- (r2.east -| rbus);
+\draw[->] (rbus |- group.west) -- (group.west);
+\draw[->] (group.east) -- ++(1.2mm,0) |- (A1.west);
+\draw[->] (group.east) -- ++(1.2mm,0) |- (A2.west);
+\draw[->] (group.east) -- ++(1.2mm,0) |- (AG.west);
+\draw[->, dashed] (ref.south) -- ++(0,-2.2mm) coordinate (klturn) -| ([xshift=3mm]policy.south);
+\node[anchor=north, inner sep=1pt, fill=white] at ($(klturn)+(-10mm,-0.6mm)$) {\tiny $-\beta\,\mathbb{D}_{\mathrm{KL}}[\pi_\theta\Vert\pi_{\text{ref}}]$, $\beta{=}0.04$};
+\draw[->, dashed] (AG.south) -- ++(0,-8.5mm) coordinate (upturn) -| ([xshift=-3mm]policy.south);
+\node[anchor=north, inner sep=1pt] at ($(upturn)+(-33mm,0)$) {\tiny clipped policy-gradient update with $A_i=(r_i-\mathrm{mean}(\mathbf r))/\mathrm{std}(\mathbf r)$ on every token of $o_i$};
+\end{tikzpicture}
