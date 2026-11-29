@@ -90,7 +90,7 @@
 \section{Hyperparameters}
 \begin{itemize}
   \item $G=8$, 8 questions per update, 200 steps, $\beta=0.04$, $\varepsilon=0.2$, one update per batch, learning rate
-        $3\times10^{-4}$, temperature 1.0, 512 tokens, LoRA rank 16, $\alpha=32$, seed 42.
+        $3\times10^{-4}$, temperature 1.0, 512 tokens, LoRA rank 16, $\alpha=32$, seed 42. Appendix~B lists all hyperparameters.
 \end{itemize}
 
 \section{Results}
@@ -184,5 +184,56 @@ and still reached \verb|\boxed{-32007}|. GRPO model, 109 tokens:
 \begin{lstlisting}
 [...] Let's perform the subtraction: \[ -27228 - 4779 = -32027 \] So, the result is \(\boxed{-32027}\).
 \end{lstlisting}
+
+\section{Hyperparameters}\label{app:hparams}
+Table~\ref{tab:hparams} lists every setting of the submitted run. They come from \texttt{configs/grpo\_lora.yaml} and
+from the training arguments saved with the checkpoint.
+
+\begin{table}[h]
+  \centering
+  \caption{All hyperparameters of the submitted run.}
+  \label{tab:hparams}
+  \footnotesize
+  \setlength{\tabcolsep}{3pt}
+  \begin{tabular}{@{}ll@{}}
+    \toprule
+    \multicolumn{2}{@{}l}{\textit{Model}} \\
+    Base model                          & Qwen/Qwen2.5-0.5B-Instruct, frozen \\
+    Precision                           & bf16, gradient checkpointing off \\
+    LoRA rank / $\alpha$ / dropout      & 16 / 32 / 0.05 \\
+    LoRA target modules                 & q, k, v, o, gate, up, down \\
+    Trainable parameters                & 8{,}798{,}208 (1.75\% of 502.8M) \\
+    \multicolumn{2}{@{}l}{\textit{GRPO}} \\
+    Group size $G$                      & 8 \\
+    Questions per update                & 8 (64 outputs) \\
+    Batch per device $\times$ accumulation & 32 $\times$ 2 \\
+    Training steps                      & 200 \\
+    Training questions                  & 1{,}600, each seen once \\
+    KL coefficient $\beta$              & 0.04 \\
+    Clip $\varepsilon$                  & 0.2 \\
+    Updates per batch $\mu$             & 1 \\
+    Loss                                & Eq.~\eqref{eq:grpo}, TRL \texttt{loss\_type=grpo} \\
+    Advantage                           & group mean and std \\
+    Reward                              & correct answer 1.0 + one boxed number 0.2 \\
+    \multicolumn{2}{@{}l}{\textit{Optimizer}} \\
+    Optimizer                           & AdamW (torch fused) \\
+    Learning rate                       & $3\times10^{-4}$ \\
+    Schedule / warmup                   & cosine / 10 steps \\
+    Adam $\beta_1$, $\beta_2$, $\epsilon$ & 0.9, 0.999, $10^{-8}$ \\
+    Weight decay                        & 0 \\
+    Gradient clipping                   & 1.0 \\
+    \multicolumn{2}{@{}l}{\textit{Sampling during training}} \\
+    Temperature / top-$p$ / top-$k$     & 1.0 / 1.0 / off \\
+    Max new tokens                      & 512 \\
+    \multicolumn{2}{@{}l}{\textit{Data, validation and seed}} \\
+    Validation set                      & 200 questions from \texttt{train.txt} \\
+    Validation and saving               & every 25 steps, greedy, batch 50 \\
+    Checkpoint choice                   & best validation accuracy \\
+    Seed                                & 42 (split, sampling, TRL) \\
+    \multicolumn{2}{@{}l}{\textit{Test evaluation (base and GRPO)}} \\
+    Settings                            & greedy, 512 new tokens, batch 1, seed 42 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
 
 \end{document}
