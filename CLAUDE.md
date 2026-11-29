@@ -1,4 +1,4 @@
-# LLM LU4: working rules
+# LLM LU2: working rules
 
 LU2 programming assignment. Use **GRPO** (Group Relative Policy Optimization, DeepSeekMath; TRL's
 `GRPOTrainer`) to fine-tune `Qwen/Qwen2.5-0.5B-Instruct` on the arithmetic problems in `data/`. Then compare
@@ -159,7 +159,7 @@ The code is read by someone marking the assignment. It must be understandable wi
 `execute-code.sh`. The local machine holds the repo and the written record. The local GTX 1650 is used,
 at most, for a short CPU or GPU smoke test, never for a reported number.
 
-- **Code reaches molab only through GitHub** (`origin` = `github.com/ai-vaibhavv/llm-lu4`). Commit and push
+- **Code reaches molab only through GitHub** (`origin` = `github.com/ai-vaibhavv/llm-lu2`). Commit and push
   locally, then pull that exact commit on molab. Code edited on molab, or sent over the notebook
   connection, never produces a recorded number.
 - **Results come back through the notebook connection** with `scripts/pull_back.sh`: evaluator JSON,

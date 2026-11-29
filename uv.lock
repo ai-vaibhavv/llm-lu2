@@ -304,7 +304,7 @@ wheels = [
 ]
 
 [[package]]
-name = "llm-lu4"
+name = "llm-lu2"
 version = "0.0.1"
 source = { virtual = "." }
 dependencies = [

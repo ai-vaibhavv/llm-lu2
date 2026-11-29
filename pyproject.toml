@@ -1,5 +1,5 @@
 [project]
-name = "llm-lu4"
+name = "llm-lu2"
 version = "0.0.1"
 description = "GRPO fine-tuning of Qwen2.5-0.5B-Instruct on arithmetic"
 requires-python = "==3.13.*"
