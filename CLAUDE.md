@@ -3,7 +3,8 @@
 LU2 programming assignment. Use **GRPO** (Group Relative Policy Optimization, DeepSeekMath; TRL's
 `GRPOTrainer`) to fine-tune `Qwen/Qwen2.5-0.5B-Instruct` on the arithmetic problems in `data/`. Then compare
 test accuracy before and after training, using the provided evaluator. The molab start-of-session and
-end-of-session checklist is `MOLAB.md`.
+end-of-session checklist is `MOLAB.md`. Progress is tracked as checkpoints in `PROGRESS.md`: tick a box
+only when its evidence (a commit, a results file, a number) is written next to it.
 
 ## The assignment
 
@@ -108,48 +109,46 @@ uv sync --locked
 uv run python -m src.train --config configs/grpo_lora.yaml
 ```
 
-### Code style
+### Code style: written like a person wrote it
 
-The code is read by someone marking the assignment. It must be understandable without anyone explaining it.
+The code is read by someone marking the assignment, and it must not read as AI-generated. These rules come
+from write-ups of what gives LLM code away (Anaconda, "Deslopping AI code"; dev.to "7 signs to spot
+LLM-generated code"; "LLM smells"; dev.to "Why AI-generated code feels weird"). They override general
+best-practice habits.
 
-- **Human-readable first.** Names say what a thing *is* (`question`, `target_text`, `max_new_tokens`).
-  No single letters outside short loops, and no unexplained abbreviations.
-- **Modular.** One module has one responsibility and one function does one job. A function is short
-  enough to read without scrolling. Components connect through plain dicts, lists and tensors, so
-  each one can be tested alone.
-- **Modular is not layered.** No abstraction with only one caller, no base class with only one
-  subclass, and no setting that nothing uses. The training loop reads top to bottom in one sitting.
-- **Docstrings, never comments.** Every module, class and function has a Google-style docstring. It
-  has a one-line description, `Args:` (with tensor shapes where relevant) and `Returns:`. Code has
-  **no `#` comments**. If a line needs explaining, rename it or split it until it does not.
-  ```python
-  def build_prompt(question: str) -> list[dict[str, str]]:
-      """Build the single-turn chat message the evaluator sends for a question.
-
-      Args:
-          question: the arithmetic question as written in the data file.
-
-      Returns:
-          A one-message chat list with the question and the answer instruction.
-      """
-      return [{"role": "user", "content": question + "\n" + ANSWER_INSTRUCTION}]
-  ```
-- **Type hints** on every signature. Plain types: str, int, float, list, dict, tensors.
-- **No magic numbers.** A constant is a config field or a named `UPPER_CASE` module constant.
+- **No defensive code.** No `raise ValueError` input checks, no `try/except`, no guards for things
+  that cannot happen, no fallbacks. The data and configs are ours. If something is wrong, Python's own
+  error (KeyError, IndexError, a failed assert in a test) is enough. Correctness is checked by **tests**,
+  not by checks inside the code.
+- **No comments.** Only docstrings: a one-line description, then `Args:` and `Returns:` (Google style),
+  kept short and only as long as they need to be. They say what something is for, not how each line
+  works. Test functions and tiny helpers get just the one line.
+- **Plain names.** Say what a thing is in one or two words (`pairs`, `answer`, `prompt`, `texts`). Short
+  loop and comprehension names (`q, a`, `c`, `t`) are fine. No `total_user_input_character_count`-style
+  names.
+- **No single-use scaffolding.** No constant, helper, wrapper or class with one caller unless it makes
+  the code clearer to read. Inline it instead. No base classes, registries, factories or custom
+  exception types. A script's `if __name__ == "__main__":` block holds its argparse lines directly,
+  with no `main()` or `parse_arguments()` wrappers.
+- **Uneven is fine.** Functions are as long as the job needs. Don't split code into many 3-line
+  functions for symmetry.
+- **Reuse, don't re-implement.** Use the evaluator's `numeric_answer` and `extract_answer`, TRL's and
+  transformers' own options, and the standard library. One regex or rule lives in one place.
+- **Simple type hints** (`str`, `list[dict]`, `dict`) on public functions. No `**kwargs: object`, no
+  `strict=True` noise, no elaborate generics.
+- **Hyperparameters live in the YAML config.** Other numbers are written inline where they are used.
+- **File order:** imports, module constants, functions, then the `__main__` block.
 - **Explicit absolute imports**, never `import *`.
-- **Fail loudly.** Check invariants with clear errors. No bare `except`, no swallowed exceptions and no
-  silent fallbacks.
-- **No hidden state.** No mutable globals. The seed and the device are passed in, not assumed.
-- **Style is enforced.** `uv run ruff format` and `uv run ruff check` (config in `pyproject.toml`, line
-  length 100) pass on every commit.
+- `uv run ruff format` and `uv run ruff check` (config in `pyproject.toml`, line length 100) pass on every
+  commit.
 - **Dead code is deleted**, not commented out.
 
 ### Research rules
 
 1. **Configs are the declared protocol.** Hyperparameters live in YAML. CLI flags can override any
    field, and every override is recorded in the run folder.
-2. **Every run records its provenance** in `runs/<name>/`: the commit hash, a clean-tree check (a dirty
-   tree stops the run), the resolved config and the evaluator's summary.
+2. **Every run records its provenance** in `runs/<name>/`: the commit hash, whether the tree was clean,
+   the resolved config and the evaluator's summary. A number from a dirty tree is not reported.
 3. **Honesty rule.** A made-up example is allowed when it is labelled. A made-up result never is. A
    number in a report cites the run and the commit that produced it.
 
