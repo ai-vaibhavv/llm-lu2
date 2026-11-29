@@ -10,7 +10,7 @@ out="$repo/dist/$name"
 rm -rf "$out" "$repo/dist/$name.zip"
 mkdir -p "$out/code" "$out/checkpoint"
 
-cp "$repo/docs/report/main.pdf" "$out/report.pdf"
+cp "$repo/report.pdf" "$out/report.pdf"
 cp "$repo/README.md" "$out/"
 cp -r "$repo/src" "$repo/configs" "$out/code/"
 cp "$repo/evaluate_checkpoint.py" "$repo/requirements.txt" "$repo/pyproject.toml" "$repo/uv.lock" "$out/code/"
