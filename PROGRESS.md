@@ -10,8 +10,10 @@ it. Numbers come only from pulled-back evaluator JSON in `results/`.
 - [x] 0.2 `CLAUDE.md` (rules, assignment brief), `MOLAB.md` (session checklist)
 - [x] 0.3 uv: `pyproject.toml` pinned to `requirements.txt`, `uv.lock` (`9ba5492`)
 - [x] 0.4 `src/data.py`, `src/rewards.py`, `src/config.py`, `src/evaluate.py`, `src/failures.py` + tests
-- [ ] 0.5 molab session up: repo cloned, `scripts/molab_setup.sh` ends `MOLAB_SETUP_DONE`
-- [ ] 0.6 `uv run pytest -q` green on molab (commit: …)
+- [x] 0.5 molab session up (sb-d4299690a2eb63fa, started 2026-11-29 ~15:20 CET, RTX PRO 6000 96 GB):
+      repo cloned, `scripts/molab_setup.sh` ended `MOLAB_SETUP_DONE`, torch 2.15.0+cu132 sees the GPU
+- [x] 0.6 `uv run pytest -q` green on molab: 9 passed (`f9a1cab`). The first run caught YAML reading
+      `2e-5` as a string in config overrides, fixed there
 
 ## 1. Baseline (assignment §2)
 

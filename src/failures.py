@@ -8,7 +8,7 @@ from collections import Counter
 from evaluate_checkpoint import numeric_answer
 from src.rewards import BOXED
 
-NUMBER = re.compile(r"[+-]?\d+(?:\.\d+)?")
+NUMBER = re.compile(r"(?<![\d.])[+-]?\d+(?:\.\d+)?")
 
 
 def describe(record: dict, max_new_tokens: int) -> dict:

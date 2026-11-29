@@ -41,3 +41,10 @@ def test_comparison_counts_fixed_and_broken():
     ]
     report = comparison(before, after)
     assert "- fixed: 1" in report and "- broken: 1" in report
+
+
+def test_operator_without_spaces_is_not_a_sign():
+    """In "4+-5" the + is the operator and only -5 is negative; in "3-5" nothing is."""
+    question = {**record("\\boxed{-1}", True), "question": "4+-5"}
+    assert describe(question, 512)["template"] == "N+N"
+    assert describe({**question, "question": "3-5"}, 512)["negative"] is False

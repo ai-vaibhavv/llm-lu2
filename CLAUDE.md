@@ -90,8 +90,7 @@ src/
   config.py       load YAML, apply CLI overrides, return a plain dict
   data.py         read the question/answer pairs, build prompts, seeded train/validation split
   rewards.py      GRPO reward functions (correctness via the evaluator's numeric_answer, format)
-  model.py        load the base model and tokenizer, attach LoRA when the config asks for it
-  validate.py     score checkpoints on the validation split, used to pick the submitted one
+  validate.py     validation callback (the given evaluate() on the held-out split), best-checkpoint pick
   evaluate.py     baseline and checkpoint test runs through the given evaluator, summary into results/
 configs/*.yaml    hyperparameters of each run, diffable and citable
 tests/            mirrors src/ (tests/test_rewards.py tests src/rewards.py)

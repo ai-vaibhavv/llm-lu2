@@ -8,7 +8,8 @@ venv/
 .molab/*
 !.molab/README.md
 runs/
-results/
+results/*
+!results/baseline/
 *.safetensors
 *.bin
 *.pt
