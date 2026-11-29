@@ -1,11 +1,24 @@
 [project]
 name = "llm-lu4"
 version = "0.0.1"
-description = "Fine-tuning Qwen2.5-0.5B-Instruct for arithmetic"
-requires-python = ">=3.13"
+description = "GRPO fine-tuning of Qwen2.5-0.5B-Instruct on arithmetic"
+requires-python = "==3.13.*"
+dependencies = [
+    "torch==2.15.0",
+    "transformers==5.22.2",
+    "accelerate==1.15.0",
+    "tqdm==4.70.1",
+    "trl==1.17.1",
+    "datasets==5.2.0",
+    "peft==0.21.2",
+    "pyyaml==6.0.3",
+]
 
-[tool.setuptools.packages.find]
-include = ["src*"]
+[dependency-groups]
+dev = ["pytest", "ruff"]
+
+[tool.uv]
+package = false
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

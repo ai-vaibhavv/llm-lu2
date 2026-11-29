@@ -73,15 +73,18 @@ Later commits are pulled the same way (`git ... -C /marimo/work/llm-lu4 pull -q`
 bash /marimo/work/llm-lu4/scripts/molab_setup.sh
 ```
 
-This builds `/marimo/work/venv` (Python 3.13, `requirements.txt` plus `ruff` and `pytest`), downloads
-`Qwen/Qwen2.5-0.5B-Instruct` into the Hugging Face cache, and checks that torch can see the GPU. It must
-end with `MOLAB_SETUP_DONE`.
+This runs `uv sync --locked` into `/marimo/work/venv` (Python 3.13, the versions in `uv.lock`, plus the `dev`
+group: `ruff`, `pytest`). It also downloads `Qwen/Qwen2.5-0.5B-Instruct` into the Hugging Face cache and
+checks that torch can see the GPU. It must end with `MOLAB_SETUP_DONE`. Every command on molab after that
+runs with `UV_PROJECT_ENVIRONMENT=/marimo/work/venv uv run ...` from `/marimo/work/llm-lu4`. Below, `uvr` is
+short for that.
 
 ### 6. Sanity check
 
 ```bash
 cd /marimo/work/llm-lu4
-/marimo/work/venv/bin/python -m pytest -q
+export UV_PROJECT_ENVIRONMENT=/marimo/work/venv
+uv run pytest -q
 ```
 
 Run the untrained baseline once per code change to the evaluation path, at the evaluator's defaults
@@ -96,9 +99,9 @@ Run the untrained baseline once per code change to the evaluation path, at the e
   must fit in what is left of the 12 h.
 - Launch long runs in the background with their log in `runs/<name>/train.log`, so a dropped notebook
   connection does not kill them:
-  `cd /marimo/work/llm-lu4 && nohup /marimo/work/venv/bin/python -m src.train --config configs/<name>.yaml > runs/<name>/train.log 2>&1 &`
+  `cd /marimo/work/llm-lu4 && UV_PROJECT_ENVIRONMENT=/marimo/work/venv nohup uv run python -m src.train --config configs/<name>.yaml > runs/<name>/train.log 2>&1 &`
 - Data the code needs that exists only locally goes up with
-  `python scripts/upload_data.py LOCAL REMOTE URL TOKEN_FILE` (data only, never code; ~150 KB/s).
+  `uv run python scripts/upload_data.py LOCAL REMOTE URL TOKEN_FILE` (data only, never code; ~150 KB/s).
 
 ## End of session
 

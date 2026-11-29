@@ -56,8 +56,12 @@ evaluator JSON in `results/`.
   it ships exactly as given (ruff excludes it). Our code only imports from it: `evaluate`,
   `evaluate_checkpoint`, `extract_answer`, `numeric_answer`, `ANSWER_INSTRUCTION`, `MODEL_ID`.
   The reward uses the evaluator's own `numeric_answer`, so training and evaluation score answers the same way.
-- `requirements.txt` is the locked stack (Python 3.13). A package that is not listed is added there in
-  the same change that first imports it.
+- **The environment is managed with uv.** `pyproject.toml` declares the dependencies, pinned to the given
+  `requirements.txt` versions (Python 3.13). `uv.lock` locks them, and `uv sync --locked` builds the
+  environment. Everything runs through `uv run` (`uv run python -m src.train ...`, `uv run pytest`,
+  `uv run ruff check`). Never use bare `pip` or `python`. A new dependency is added with `uv add <pkg>==<ver>`,
+  **and** the same pin is added to `requirements.txt` in the same change. The assignment asks for
+  `requirements.txt`, so the two lists always stay identical.
 - `data/train.txt` and `data/test.txt` hold alternating lines: a question, then its numeric answer.
   `data/test.txt` is the benchmark (100 pairs). It is never used for training, model selection or tuning.
   A validation split, when one is needed, is cut from `data/train.txt` with a fixed seed.
@@ -100,7 +104,8 @@ This is the target shape, not a list of empty files to create. A module appears 
 module or top-level directory is added to this tree in the same change.
 
 ```
-python -m src.train --config configs/grpo_lora.yaml
+uv sync --locked
+uv run python -m src.train --config configs/grpo_lora.yaml
 ```
 
 ### Code style
@@ -135,8 +140,8 @@ The code is read by someone marking the assignment. It must be understandable wi
 - **Fail loudly.** Check invariants with clear errors. No bare `except`, no swallowed exceptions and no
   silent fallbacks.
 - **No hidden state.** No mutable globals. The seed and the device are passed in, not assumed.
-- **Style is enforced.** `ruff format` and `ruff check` (config in `pyproject.toml`, line length 100)
-  pass on every commit.
+- **Style is enforced.** `uv run ruff format` and `uv run ruff check` (config in `pyproject.toml`, line
+  length 100) pass on every commit.
 - **Dead code is deleted**, not commented out.
 
 ### Research rules
