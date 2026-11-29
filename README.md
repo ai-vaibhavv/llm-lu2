@@ -132,8 +132,12 @@ You can also run the given script directly. Set `checkpoint_path = ROOT / "../ch
 - Every hyperparameter is in `configs/grpo_lora.yaml`. Each run saves its full config, its git commit and any
   command-line overrides in `runs/<name>/meta.json`. You can change a setting from the command line, for example
   `--set grpo.max_steps=100`.
-- Evaluation is greedy, so it gives the same result every time. Training samples answers at temperature 1.0 on
-  the GPU, so a new run gives a similar adapter but not exactly the same one.
+- Evaluation is greedy, so it gives the same result every time. Following this README from a fresh install gave
+  exactly 30.00% for the baseline and 80.00% for the submitted checkpoint.
+- Training is not exactly repeatable. It samples answers at temperature 1.0 on the GPU, and the learning rate of
+  3e-4 makes the run unstable in the middle. A second training run with the same code, config and seed reached
+  72.0% on validation and 69.00% on test, while the submitted run reached 80.0% and 80.00%. Both runs improved
+  strongly over the base model, but the exact number changes from run to run.
 - Software: Python 3.13, torch 2.15.0 with CUDA 13.2, transformers 5.22.2, trl 1.17.1, peft 0.21.2, accelerate
   1.15.0 and datasets 5.2.0.
 - Hardware: one NVIDIA RTX PRO 6000 Blackwell with 96 GB on molab [4]. Training took 36 minutes and each test
