@@ -88,13 +88,13 @@ vaibhav.prajapati@utn.de}}
 \section{Hyperparameters}
 \begin{itemize}
   \item $G=8$, 8 questions per update, 200 steps, $\beta=0.04$, $\varepsilon=0.2$, one update per batch, learning rate
-        $3\times10^{-4}$, temperature 1.0, 512 tokens, LoRA rank 16, $\alpha=32$, seed 42. Appendix~A lists all hyperparameters.
+        $10^{-5}$, temperature 1.0, 512 tokens, LoRA rank 16, $\alpha=32$, seed 42. Appendix~A lists all hyperparameters.
 \end{itemize}
 
 \section{Results}
 \begin{table}[h]
   \centering
-  \caption{Base model and GRPO model (step 200).}
+  \caption{Base model and GRPO model (step 175).}
   \label{tab:results}
   \footnotesize
   \setlength{\tabcolsep}{3pt}
@@ -102,27 +102,27 @@ vaibhav.prajapati@utn.de}}
     \toprule
                                         & Base              & GRPO                  & Change \\
     \midrule
-    \textbf{Test accuracy} (100 q.)     & 30.00\% (30)      & \textbf{80.00\%} (80) & \textbf{+50.00 pp} \\
-    Validation accuracy (200 q.)        & 33.5\%            & 80.0\%                & +46.5 pp \\
+    \textbf{Test accuracy} (100 q.)     & 30.00\% (30)      & \textbf{68.00\%} (68) & \textbf{+38.00 pp} \\
+    Validation accuracy (200 q.)        & 33.5\%            & 79.0\%                & +45.5 pp \\
     \bottomrule
   \end{tabular}
 \end{table}
 \begin{itemize}
-  \item Test accuracy rose from 30\% to 80\%, which is \textbf{+50 percentage points} or \textbf{+166.7\%}
-        relative. 53 questions were fixed, 3 broke and 17 stayed wrong. Step 200, the best on validation, was submitted.
+  \item Test accuracy rose from 30\% to 68\%, which is \textbf{+38 percentage points} or \textbf{+126.7\%}
+        relative. 46 questions were fixed, 8 broke and 24 stayed wrong. Step 175, the best on validation, was submitted.
 \end{itemize}
 
 \section{Brief Analysis}
 \begin{itemize}
   \item The format came first. Early groups mixed boxed and unboxed answers, so the advantage in Eq.~\eqref{eq:grpo} favoured the
-        boxed ones and the format reward rose from 0.72 to 0.98 in 15 steps.
+        boxed ones and the format reward rose from 0.59 to 0.92 in 20 steps.
   \item Answers got shorter. Answers written as digit-by-digit tables often lost a carry (4 of 24 right) and 5
-        answers hit 512 tokens, so Eq.~\eqref{eq:grpo} pushed them down. The median length fell from 225 to 129
+        answers hit 512 tokens, so Eq.~\eqref{eq:grpo} pushed them down. The median length fell from 225 to 104
         tokens.
-  \item Training was unstable in the middle. With one update per batch the ratio in Eq.~\eqref{eq:grpo} is 1, so
-        the clip never acted and only the KL term of Eq.~\eqref{eq:grpo} held the policy.
-  \item Failure cases: the base model failed on missing boxes, unfinished tables and carries. After GRPO the 20 errors
-        left are 16 wrong values and 4 sign errors. Appendix~B shows these with examples.
+  \item Training was smooth. With one update per batch the ratio in Eq.~\eqref{eq:grpo} is 1, so the clip never
+        acted and only the KL term held the policy, near 0.025 after step 60.
+  \item Failure cases: the base model failed on missing boxes, unfinished tables and carries. After GRPO 25 of the 32
+        errors are wrong values. Short answers skip the working, so 8 answers broke. Appendix~B shows examples.
 \end{itemize}
 
 \bibliographystyle{IEEEtran}
@@ -153,7 +153,7 @@ training arguments saved with the checkpoint.
     Clip $\varepsilon$ / updates $\mu$  & 0.2 / 1 \\
     Reward                              & correct answer 1.0 + one boxed number 0.2 \\
     Optimizer                           & AdamW \\
-    Learning rate                       & $3\times10^{-4}$, cosine, 10 warmup steps \\
+    Learning rate                       & $10^{-5}$, cosine, 10 warmup steps \\
     Weight decay / gradient clipping    & 0 / 1.0 \\
     Temperature / max new tokens        & 1.0 / 512 \\
     Validation                          & 200 questions, every 25 steps, greedy \\
@@ -177,12 +177,12 @@ the same question before and after GRPO. The examples are two fixed answers, one
     \toprule
     Kind (Fig.~\ref{fig:curves}b)  & Base & GRPO & Example \\
     \midrule
-    Correct                 & 30   & 80   & \\
-    Wrong value             & 46   & 16   & 338743 + 356 (339099) gave 342309 \\
+    Correct                 & 30   & 68   & \\
+    Wrong value             & 46   & 25   & 338743 + 356 (339099) gave 339109 \\
     No \verb|\boxed{}|      & 14   & 0    & right value, but not boxed \\
-    Sign error              & 4    & 4    & difference of $-170$ and 0.153475 gave $-170.153475$ \\
-    Truncated (512 tok.)    & 5    & 0    & digit-by-digit table never finished \\
-    Unreadable box          & 1    & 0    & \verb|\boxed{-10,797,908,2.6}| \\
+    Sign error              & 4    & 5    & difference of $-170$ and 0.153475 gave $-170.153475$ \\
+    Truncated (512 tok.)    & 5    & 1    & digit-by-digit table never finished \\
+    Unreadable box          & 1    & 1    & \verb|\boxed{-10,797,908,2.6}| \\
     \bottomrule
   \end{tabular}
 \end{table}
@@ -191,9 +191,9 @@ the same question before and after GRPO. The examples are two fixed answers, one
 \begin{lstlisting}
 1. **Align the numbers by their place values:** \begin{array}{r} 663536 \\ + 18966 \\ \end{array} [...] - Next digit to the left: \(3 + 8 + 1 = 12\) (write down 2 and carry over 1) [...] So, the sum of \(663536 + 18966\) is \(\boxed{672492}\).
 \end{lstlisting}
-GRPO model, 104 tokens:
+GRPO model, 71 tokens:
 \begin{lstlisting}
-[...] Let's do the addition step-by-step: \[663536 + 18966 = 682502\] So, the final answer is \(\boxed{682502}\).
+To solve the problem \(663536 + 18966\), we simply add the two numbers together: \[663536 + 18966 = 682502\] Therefore, the final answer is \(\boxed{682502}\).
 \end{lstlisting}
 
 \noindent\textbf{Fixed wording} (What is $-1040.52799$ less than 567?, answer 1607.52799). Base model:
@@ -202,19 +202,19 @@ we need to perform the subtraction: \[ -1040.52799 - 567 = -1597.52799 \] So, \(
 \end{lstlisting}
 GRPO model:
 \begin{lstlisting}
-you need to subtract \(-1040.52799\) from 567. \[ 567 - (-1040.52799) = 567 + 1040.52799 \] [...] The final answer is \(\boxed{1607.52799}\).
+we simply subtract \(-1040.52799\) from \(567\). [...] \[ 567 - (-1040.52799) = 567 + 1040.52799 \] [...] So, \(-1040.52799\) is less than \(567\) by \(\boxed{1607.52799}\).
 \end{lstlisting}
 
 \noindent\textbf{Still wrong} (difference between $-170$ and 0.153475, answer 170.153475). Both models subtract in
 the order of the question. GRPO model:
 \begin{lstlisting}
-To determine the difference between -170 and 0.153475, we need to perform the subtraction: \[ -170 - 0.153475 = -170.153475 \] The result is \(\boxed{-170.153475}\).
+To find the difference between \(-170\) and \(0.153475\), we simply subtract \(0.153475\) from \(-170\): \[ -170 - 0.153475 = -170.153475 \] Therefore, the difference is \(\boxed{-170.153475}\).
 \end{lstlisting}
 
 \noindent\textbf{Broken} ($-27228-4779$, answer $-32007$). The base model wrote 410 tokens of borrow-by-borrow working
-and still reached \verb|\boxed{-32007}|. GRPO model, 109 tokens:
+and still reached \verb|\boxed{-32007}|. GRPO model, 67 tokens:
 \begin{lstlisting}
-[...] Let's perform the subtraction: \[ -27228 - 4779 = -32027 \] So, the result is \(\boxed{-32027}\).
+To calculate \(-27228 - 4779\), we simply subtract the two numbers together: \[ -27228 - 4779 = -31907 \] So, the final answer is \(\boxed{-31907}\).
 \end{lstlisting}
 
 \end{document}

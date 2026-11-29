@@ -10,8 +10,8 @@ unchanged.
 | Model | Test accuracy on 100 questions |
 |---|---|
 | `Qwen/Qwen2.5-0.5B-Instruct`, no training | 30.00% (30/100) |
-| GRPO with LoRA, the adapter in `checkpoint/` | 80.00% (80/100) |
-| Change | +50.00 percentage points, or +166.7% relative |
+| GRPO with LoRA, the adapter in `checkpoint/` | 68.00% (68/100) |
+| Change | +38.00 percentage points, or +126.7% relative |
 
 Both numbers come from the given evaluator with its default settings. It uses greedy decoding, at most 512 new
 tokens, batch size 1, seed 42 and the boxed-answer prompt.
@@ -86,7 +86,7 @@ python -m src.evaluate --name baseline
 
 ### 2. Training
 
-This runs 200 GRPO steps. It took 36 minutes on one RTX PRO 6000.
+This runs 200 GRPO steps. It took 63 minutes on one RTX PRO 6000 while a second run shared the GPU.
 
 ```bash
 python -m src.train --config configs/grpo_lora.yaml --name grpo-lora
@@ -95,7 +95,7 @@ python -m src.train --config configs/grpo_lora.yaml --name grpo-lora
 The script saves a checkpoint every 25 steps in `runs/grpo-lora/checkpoint-<step>/`. After each save it scores
 the 200 validation questions with the given `evaluate()` and writes the score to `runs/grpo-lora/validation.jsonl`.
 At the end it copies the checkpoint with the best validation score to `runs/grpo-lora/best/`. In the submitted run
-the best step was 200, with 80.0% on validation.
+the best step was 175, with 79.0% on validation.
 
 ### 3. Test evaluation
 
@@ -120,7 +120,7 @@ You can also run the given script directly. Set `checkpoint_path = ROOT / "../ch
 | Adapter | LoRA with rank 16, alpha 32 and dropout 0.05 on the q, k, v, o, gate, up and down projections. This is 8.8M trainable parameters, 1.75% of the model |
 | GRPO | 8 answers per question, 8 questions per update, 200 steps, 1,600 questions seen once |
 | Loss | the DeepSeekMath GRPO loss with group-normalized advantages, KL weight 0.04, clip 0.2 and one update per batch |
-| Optimizer | learning rate 3e-4 with cosine decay and 10 warmup steps |
+| Optimizer | learning rate 1e-5 with cosine decay and 10 warmup steps |
 | Sampling | temperature 1.0 and at most 512 new tokens |
 | Reward | 1 if the last `\boxed{}` holds the right number, checked with the evaluator's own parser, plus 0.2 if the answer has exactly one boxed number |
 | Prompt | the same prompt the evaluator uses |
@@ -132,15 +132,24 @@ You can also run the given script directly. Set `checkpoint_path = ROOT / "../ch
 - Every hyperparameter is in `configs/grpo_lora.yaml`. Each run saves its full config, its git commit and any
   command-line overrides in `runs/<name>/meta.json`. You can change a setting from the command line, for example
   `--set grpo.max_steps=100`.
-- Evaluation is greedy, so it gives the same result every time. Following this README from a fresh install gave
-  exactly 30.00% for the baseline and 80.00% for the submitted checkpoint.
-- Training is not exactly repeatable. It samples answers at temperature 1.0 on the GPU, and the learning rate of
-  3e-4 makes the run unstable in the middle. A second training run with the same code, config and seed reached
-  72.0% on validation and 69.00% on test, while the submitted run reached 80.0% and 80.00%. Both runs improved
-  strongly over the base model, but the exact number changes from run to run.
+- Evaluation is greedy, so it gives the same result every time. Scoring the same checkpoint again gives the same
+  accuracy.
+- The submitted run was trained by following this README from a fresh install.
+- Training is not exactly repeatable. The model samples answers at temperature 1.0, and GPU sums in bf16 are not
+  always added in the same order. A tiny difference changes one sampled answer, and GRPO then learns from a
+  different batch. Two runs with the same code, config and seed split after about 5 steps.
+- Two such runs were made, and the submitted one was picked by validation before either test score was seen:
+
+  | Run | Best validation | Test accuracy |
+  |---|---|---|
+  | submitted | 79.0% at step 175 | 68.00% |
+  | second run | 76.5% at step 125 | 64.00% |
+
+  Their validation scores stayed within 3 points of each other at every check. A new training run should land
+  close to these numbers, but not exactly on them.
 - Software: Python 3.13, torch 2.15.0 with CUDA 13.2, transformers 5.22.2, trl 1.17.1, peft 0.21.2, accelerate
   1.15.0 and datasets 5.2.0.
-- Hardware: one NVIDIA RTX PRO 6000 Blackwell with 96 GB on molab [4]. Training took 36 minutes and each test
+- Hardware: one NVIDIA RTX PRO 6000 Blackwell with 96 GB on molab [4]. Training took 63 minutes and each test
   evaluation took about 4 minutes.
 
 ## References
