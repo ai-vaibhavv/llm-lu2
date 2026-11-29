@@ -48,14 +48,14 @@ def draw(run_dir: Path, baseline: Path, final: Path, output: Path) -> None:
         final: evaluator JSON of the selected checkpoint on the test set.
         output: path without extension for the figure files.
     """
-    plt.rcParams.update({"font.family": "serif", "font.size": 8, "axes.linewidth": 0.8})
+    plt.rcParams.update({"font.family": "serif", "font.size": 7, "axes.linewidth": 0.7})
     history = training_history(run_dir)
     validation = [
         json.loads(line) for line in (run_dir / "validation.jsonl").read_text().splitlines()
     ]
     before, after = load_run(baseline), load_run(final)
 
-    figure, (accuracy, kinds) = plt.subplots(1, 2, figsize=(5.2, 1.6), layout="constrained")
+    figure, (accuracy, kinds) = plt.subplots(1, 2, figsize=(3.5, 1.45), layout="constrained")
 
     accuracy.plot(
         [v["step"] for v in validation],
@@ -63,17 +63,17 @@ def draw(run_dir: Path, baseline: Path, final: Path, output: Path) -> None:
         "o-",
         color=BLUE,
         markersize=3,
-        label="validation (greedy)",
+        label="validation",
     )
     accuracy.plot(
         [h["step"] for h in history],
         [100 * h["rewards/correctness_reward/mean"] for h in history],
         color=GREY,
         linewidth=0.8,
-        label="train reward (sampled)",
+        label="train reward",
     )
     accuracy.set(xlabel="GRPO step", ylabel="accuracy (%)", ylim=(0, 100), title="(a) training")
-    accuracy.legend(fontsize=6, loc="lower right", frameon=False)
+    accuracy.legend(fontsize=5.5, loc="lower right", frameon=False)
 
     counts_before = Counter(r["failure"] for r in before)
     counts_after = Counter(r["failure"] for r in after)
@@ -96,9 +96,9 @@ def draw(run_dir: Path, baseline: Path, final: Path, output: Path) -> None:
         linewidth=0.5,
         label="GRPO",
     )
-    kinds.set_xticks(list(positions), [LABELS[k] for k in KINDS], rotation=25, ha="right")
+    kinds.set_xticks(list(positions), [LABELS[k] for k in KINDS], rotation=35, ha="right")
     kinds.set(ylabel="test questions", title="(b) test outcomes")
-    kinds.legend(fontsize=6, frameon=False)
+    kinds.legend(fontsize=5.5, frameon=False)
 
     for axis in (accuracy, kinds):
         axis.spines[["top", "right"]].set_visible(False)
