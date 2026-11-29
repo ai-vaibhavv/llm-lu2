@@ -90,7 +90,7 @@
 \section{Hyperparameters}
 \begin{itemize}
   \item $G=8$, 8 questions per update, 200 steps, $\beta=0.04$, $\varepsilon=0.2$, one update per batch, learning rate
-        $3\times10^{-4}$, temperature 1.0, 512 tokens, LoRA rank 16, $\alpha=32$, seed 42. Appendix~B lists all hyperparameters.
+        $3\times10^{-4}$, temperature 1.0, 512 tokens, LoRA rank 16, $\alpha=32$, seed 42. Appendix~A lists all hyperparameters.
 \end{itemize}
 
 \section{Results}
@@ -128,7 +128,9 @@
         of groups all rewards were equal, so their advantage in Eq.~\eqref{eq:grpo} was zero. GRPO cannot reward an answer the
         model never samples, so it did not learn to carry.
   \item All 4 ``less than'' questions are now right (before, only 1 of 4), but the 4 sign errors still read
-        ``difference between $a$ and $b$'' as $a-b$ instead of $|a-b|$. Appendix~A has examples.
+        ``difference between $a$ and $b$'' as $a-b$ instead of $|a-b|$.
+  \item Failure cases: the base model failed on missing boxes, unfinished tables and carries. After GRPO the 20 errors
+        left are 16 wrong values and 4 sign errors. Appendix~B shows these with examples.
 \end{itemize}
 
 \bibliographystyle{IEEEtran}
@@ -136,10 +138,42 @@
 
 \appendices
 
+\section{Hyperparameters}\label{app:hparams}
+Table~\ref{tab:hparams} lists the settings of the submitted run, taken from \texttt{configs/grpo\_lora.yaml} and the
+training arguments saved with the checkpoint.
+
+\begin{table}[h]
+  \centering
+  \caption{Hyperparameters of the submitted run.}
+  \label{tab:hparams}
+  \footnotesize
+  \setlength{\tabcolsep}{3pt}
+  \begin{tabular}{@{}lp{0.52\columnwidth}@{}}
+    \toprule
+    Base model                          & Qwen/Qwen2.5-0.5B-Instruct, frozen, bf16 \\
+    LoRA rank / $\alpha$ / dropout      & 16 / 32 / 0.05 \\
+    LoRA target modules                 & q, k, v, o, gate, up, down \\
+    Trainable parameters                & 8{,}798{,}208 (1.75\%) \\
+    Group size $G$                      & 8 \\
+    Questions per update                & 8 (64 outputs) \\
+    Training steps / questions          & 200 / 1{,}600, each seen once \\
+    KL coefficient $\beta$              & 0.04 \\
+    Clip $\varepsilon$ / updates $\mu$  & 0.2 / 1 \\
+    Reward                              & correct answer 1.0 + one boxed number 0.2 \\
+    Optimizer                           & AdamW \\
+    Learning rate                       & $3\times10^{-4}$, cosine, 10 warmup steps \\
+    Weight decay / gradient clipping    & 0 / 1.0 \\
+    Temperature / max new tokens        & 1.0 / 512 \\
+    Validation                          & 200 questions, every 25 steps, greedy \\
+    Seed                                & 42 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\newpage
 \section{Failure Cases on the Test Set}\label{app:examples}
 We read all 100 test answers of both models. Table~\ref{tab:failures} counts the outcomes, and the boxes below show
-the same question before and after GRPO. We chose two fixed answers and one broken answer, and long answers are cut
-at [\dots].
+the same question before and after GRPO. We chose two fixed answers, one that is still wrong and one that broke. Long answers are cut at [\dots].
 
 \begin{table}[h]
   \centering
@@ -179,61 +213,16 @@ GRPO model:
 you need to subtract \(-1040.52799\) from 567. \[ 567 - (-1040.52799) = 567 + 1040.52799 \] [...] The final answer is \(\boxed{1607.52799}\).
 \end{lstlisting}
 
+\noindent\textbf{Still wrong} (difference between $-170$ and 0.153475, answer 170.153475). Both models subtract in
+the order of the question. GRPO model:
+\begin{lstlisting}
+To determine the difference between -170 and 0.153475, we need to perform the subtraction: \[ -170 - 0.153475 = -170.153475 \] The result is \(\boxed{-170.153475}\).
+\end{lstlisting}
+
 \noindent\textbf{Broken} ($-27228-4779$, answer $-32007$). The base model wrote 410 tokens of borrow-by-borrow working
 and still reached \verb|\boxed{-32007}|. GRPO model, 109 tokens:
 \begin{lstlisting}
 [...] Let's perform the subtraction: \[ -27228 - 4779 = -32027 \] So, the result is \(\boxed{-32027}\).
 \end{lstlisting}
-
-\section{Hyperparameters}\label{app:hparams}
-Table~\ref{tab:hparams} lists every setting of the submitted run. They come from \texttt{configs/grpo\_lora.yaml} and
-from the training arguments saved with the checkpoint.
-
-\begin{table}[h]
-  \centering
-  \caption{All hyperparameters of the submitted run.}
-  \label{tab:hparams}
-  \footnotesize
-  \setlength{\tabcolsep}{3pt}
-  \begin{tabular}{@{}lp{0.52\columnwidth}@{}}
-    \toprule
-    \multicolumn{2}{@{}l}{\textit{Model}} \\
-    Base model                          & Qwen/Qwen2.5-0.5B-Instruct, frozen \\
-    Precision                           & bf16, gradient checkpointing off \\
-    LoRA rank / $\alpha$ / dropout      & 16 / 32 / 0.05 \\
-    LoRA target modules                 & q, k, v, o, gate, up, down \\
-    Trainable parameters                & 8{,}798{,}208 (1.75\% of 502.8M) \\
-    \multicolumn{2}{@{}l}{\textit{GRPO}} \\
-    Group size $G$                      & 8 \\
-    Questions per update                & 8 (64 outputs) \\
-    Batch per device $\times$ accumulation & 32 $\times$ 2 \\
-    Training steps                      & 200 \\
-    Training questions                  & 1{,}600, each seen once \\
-    KL coefficient $\beta$              & 0.04 \\
-    Clip $\varepsilon$                  & 0.2 \\
-    Updates per batch $\mu$             & 1 \\
-    Loss                                & Eq.~\eqref{eq:grpo}, TRL \texttt{loss\_type=grpo} \\
-    Advantage                           & group mean and std \\
-    Reward                              & correct answer 1.0 + one boxed number 0.2 \\
-    \multicolumn{2}{@{}l}{\textit{Optimizer}} \\
-    Optimizer                           & AdamW (torch fused) \\
-    Learning rate                       & $3\times10^{-4}$ \\
-    Schedule / warmup                   & cosine / 10 steps \\
-    Adam $\beta_1$, $\beta_2$, $\epsilon$ & 0.9, 0.999, $10^{-8}$ \\
-    Weight decay                        & 0 \\
-    Gradient clipping                   & 1.0 \\
-    \multicolumn{2}{@{}l}{\textit{Sampling during training}} \\
-    Temperature / top-$p$ / top-$k$     & 1.0 / 1.0 / off \\
-    Max new tokens                      & 512 \\
-    \multicolumn{2}{@{}l}{\textit{Data, validation and seed}} \\
-    Validation set                      & 200 questions from \texttt{train.txt} \\
-    Validation and saving               & every 25 steps, greedy, batch 50 \\
-    Checkpoint choice                   & best validation accuracy \\
-    Seed                                & 42 (split, sampling, TRL) \\
-    \multicolumn{2}{@{}l}{\textit{Test evaluation (base and GRPO)}} \\
-    Settings                            & greedy, 512 new tokens, batch 1, seed 42 \\
-    \bottomrule
-  \end{tabular}
-\end{table}
 
 \end{document}
