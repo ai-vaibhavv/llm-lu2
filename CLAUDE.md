@@ -1,12 +1,61 @@
 # LLM LU4: working rules
 
-Fine-tune `Qwen/Qwen2.5-0.5B-Instruct` to answer the arithmetic questions in `data/` and evaluate it with
-the provided `evaluate_checkpoint.py`. The molab start-of-session and end-of-session checklist is `MOLAB.md`.
+LU2 programming assignment. Use **GRPO** (Group Relative Policy Optimization, DeepSeekMath; TRL's
+`GRPOTrainer`) to fine-tune `Qwen/Qwen2.5-0.5B-Instruct` on the arithmetic problems in `data/`. Then compare
+test accuracy before and after training, using the provided evaluator. The molab start-of-session and
+end-of-session checklist is `MOLAB.md`.
+
+## The assignment
+
+- **Baseline:** the untrained base model, scored on the 100 test pairs with the provided `evaluate()`.
+- **Training:** GRPO on `data/train.txt`. The reward design, hyperparameters and fine-tuning approach (LoRA
+  or full fine-tuning) are our choice, and each choice is stated in the report.
+- **Checkpoint selection** uses training signals or an **internal validation split cut from
+  `data/train.txt`**, never the test set. The selected checkpoint is scored with the provided
+  `evaluate_checkpoint()`.
+- **Results** are reported as accuracy before, accuracy after and the change in percentage points, whatever
+  the outcome. An unchanged or lower accuracy is reported as it is.
+- **Grading** (15 pts): improvement on a *hidden* test set (2), the checkpoint loads and evaluates with
+  the provided evaluator and training instructions are given (2), the percentage change is correct (2),
+  reproducibility and clean packaging (1), the report (8: one page, all 5 sections, and a manual failure
+  analysis). A fair comparison and careful analysis count for more than the size of the gain. The hidden
+  test set rewards generalization, so we never tune against `data/test.txt`.
+
+### Submission
+
+One zip archive, built by a script, never by hand:
+
+```
+student_id_or_name/
+  report.pdf
+  README.md          exact training and evaluation commands, dataset preparation, random seed
+  code/              all training code (src/, configs/, scripts/, tests/, requirements.txt,
+                     evaluate_checkpoint.py as given)
+  checkpoint/        LoRA: adapter_config.json (base model = Qwen/Qwen2.5-0.5B-Instruct),
+                     adapter_model.safetensors, tokenizer files from tokenizer.save_pretrained(...)
+                     Full fine-tuning: config, every weight shard and index, tokenizer files
+```
+
+The archive **excludes** the dataset, virtual environments, intermediate results and checkpoints other
+than the selected one, `__pycache__` and temp files. Before handing in, the packaged `checkpoint/` is
+loaded and scored with the unmodified `evaluate_checkpoint()`.
+
+### Report (`report.pdf`)
+
+**One page** of very short bullets, in exactly these sections: *How GRPO works*, *Experimental setup*,
+*Hyperparameters*, *Results*, *Brief analysis*. Brief analysis includes the manual failure analysis:
+which kinds of question the base model gets wrong, whether fine-tuning fixed them, and whether it broke
+anything the base model got right. One optional extra page is allowed, **only** for more failure-case
+detail. The report is LaTeX in `docs/report.tex`, compiled with tectonic
+(`../abacus/tectonic -X compile docs/report.tex --outdir docs`). Every number in it comes from a pulled-back
+evaluator JSON in `results/`.
 
 ## Given files are fixed
 
-- `evaluate_checkpoint.py` is the assignment's evaluator. It is **never edited**. Our code imports
-  `evaluate`, `evaluate_checkpoint`, `ANSWER_INSTRUCTION` and `MODEL_ID` from it.
+- `evaluate_checkpoint.py` is the assignment's evaluator. It is **never edited, not even reformatted**:
+  it ships exactly as given (ruff excludes it). Our code only imports from it: `evaluate`,
+  `evaluate_checkpoint`, `extract_answer`, `numeric_answer`, `ANSWER_INSTRUCTION`, `MODEL_ID`.
+  The reward uses the evaluator's own `numeric_answer`, so training and evaluation score answers the same way.
 - `requirements.txt` is the locked stack (Python 3.13). A package that is not listed is added there in
   the same change that first imports it.
 - `data/train.txt` and `data/test.txt` hold alternating lines: a question, then its numeric answer.
@@ -17,9 +66,9 @@ the provided `evaluate_checkpoint.py`. The molab start-of-session and end-of-ses
 
 The evaluator sends one chat turn, `question + "\n" + ANSWER_INSTRUCTION`, through the tokenizer's chat
 template with `add_generation_prompt=True`. It decodes greedily with `max_new_tokens=512` and scores the
-last `\boxed{...}` against the answer as an exact `Decimal`. Training examples use the same prompt, and
-the target ends in `\boxed{<answer>}`. The prompt is built by one function in `src/data.py`, which both
-training and our evaluation wrapper call.
+last `\boxed{...}` against the answer as an exact `Decimal`. GRPO prompts are built the same way, by one
+function in `src/data.py` that training and validation both call. The completion length during
+training is capped at most at the evaluator's 512 tokens. Validation decodes greedily, like the evaluator.
 
 The numbers in a report come from `evaluate_checkpoint` at its **default** settings (`batch_size=1`,
 `seed=42`, `max_new_tokens=512`). Larger batches are only for quick checks and are labelled as such.
@@ -32,15 +81,18 @@ Configuration is data, not code.
 
 ```
 src/
-  train.py        entry point: load config -> data -> model -> train -> save checkpoint -> evaluate
+  train.py        entry point: load config -> data -> model -> GRPOTrainer -> select and save checkpoint
   config.py       load YAML, apply CLI overrides, return a plain dict
-  data.py         read the question/answer pairs, build prompts and targets, train/validation split
+  data.py         read the question/answer pairs, build prompts, seeded train/validation split
+  rewards.py      GRPO reward functions (correctness via the evaluator's numeric_answer, format)
   model.py        load the base model and tokenizer, attach LoRA when the config asks for it
-  evaluate.py     run the given evaluator on a checkpoint and write its summary into the run folder
+  validate.py     score checkpoints on the validation split, used to pick the submitted one
+  evaluate.py     baseline and checkpoint test runs through the given evaluator, summary into results/
 configs/*.yaml    hyperparameters of each run, diffable and citable
-tests/            mirrors src/ (tests/test_data.py tests src/data.py)
-scripts/          molab-side helpers: setup, data upload, pull back
-results/          evaluator JSON output (gitignored, except the runs a report cites)
+tests/            mirrors src/ (tests/test_rewards.py tests src/rewards.py)
+scripts/          molab-side helpers: setup, data upload, pull back, package_submission.sh
+docs/             report.tex -> report.pdf
+results/          evaluator JSON output (gitignored, except the baseline and final runs the report cites)
 runs/             checkpoints and logs (gitignored, scratch)
 ```
 
@@ -48,7 +100,7 @@ This is the target shape, not a list of empty files to create. A module appears 
 module or top-level directory is added to this tree in the same change.
 
 ```
-python -m src.train --config configs/sft_lora.yaml
+python -m src.train --config configs/grpo_lora.yaml
 ```
 
 ### Code style
