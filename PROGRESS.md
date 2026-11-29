@@ -79,8 +79,10 @@ Decisions taken from this:
 
 ## 4. Training
 
-One run, `lr2e-5` (user, 2026-11-29: the 3e-4 run was dropped). The submitted checkpoint is the saved step
-with the best **validation** accuracy; test accuracy is computed only for that one checkpoint.
+Two runs with the same config, differing only in learning rate: `grpo-lora` (2e-5) and `grpo-lora-lr3e-4`
+(`--set grpo.learning_rate=3e-4`, user 2026-11-29). The submitted checkpoint is the saved step with the best
+**validation** accuracy over both runs (ties to the lower learning rate, then the earlier step); test accuracy is
+computed only for that one checkpoint.
 
 - [x] 4.1 Throughput. Generation is ~10 s of each step: 128 completions x 512 tokens take 10.2 s with the KV
       cache (112.5 s without; static cache + compile 10.3 s, no gain). vLLM needs torch 2.14, which conflicts
@@ -95,6 +97,10 @@ with the best **validation** accuracy; test accuracy is computed only for that o
       1e-6 full fine-tuning of 7B), max length 512 (paper 1024, ours = evaluator limit), rule-based exact-match
       reward (paper: learned reward model). Clip epsilon is not stated in the paper; we use PPO's 0.2
 - [ ] 4.3 Reward and validation curves pulled back
+      `grpo-lora` (2e-5) validation: step 0 33.5 %, 25 66.5 %, 50 74.0 %, 75 78.0 %, 100 78.5 %, 125 78.0 %,
+      150 79.0 %, 175 79.0 %, 200 … Training correctness 0.19 -> ~0.75, format 0.59 -> 0.99, mean length
+      192 -> ~115 tokens, clipped 4 % -> ~0 %, KL ~0.04. ~10 s/step under MPS
+      `grpo-lora-lr3e-4` launched (`5737dd8`, code identical to `480a089`)
 - [ ] 4.4 Checkpoint selected by **validation accuracy** only: `checkpoint-…` (val …%)
 
 ## 5. Post-training evaluation (assignment §3)
