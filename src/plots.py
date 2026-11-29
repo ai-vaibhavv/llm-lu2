@@ -10,6 +10,14 @@ import matplotlib.pyplot as plt
 from src.failures import load_run
 
 KINDS = ["correct", "wrong_value", "no_box", "sign_error", "truncated", "unreadable_box"]
+LABELS = {
+    "correct": "correct",
+    "wrong_value": "wrong",
+    "no_box": "no box",
+    "sign_error": "sign",
+    "truncated": "trunc.",
+    "unreadable_box": "unread.",
+}
 BLUE = "#0F4D92"
 GREY = "#767676"
 RED = "#B64342"
@@ -49,7 +57,9 @@ def draw(run_dir: Path, baseline: Path, final: Path, output: Path) -> None:
     before, after = load_run(baseline), load_run(final)
     final_accuracy = sum(r["correct"] for r in after) / len(after)
 
-    figure, (accuracy, length, kinds) = plt.subplots(1, 3, figsize=(7.1, 1.9), layout="constrained")
+    figure, (accuracy, length, kinds) = plt.subplots(
+        1, 3, figsize=(7.1, 1.55), layout="constrained"
+    )
 
     steps = [h["step"] for h in history]
     accuracy.plot(
@@ -111,7 +121,7 @@ def draw(run_dir: Path, baseline: Path, final: Path, output: Path) -> None:
         linewidth=0.5,
         label="GRPO",
     )
-    kinds.set_xticks(list(positions), [k.replace("_", " ") for k in KINDS], rotation=30, ha="right")
+    kinds.set_xticks(list(positions), [LABELS[k] for k in KINDS], rotation=25, ha="right")
     kinds.set(ylabel="test questions", title="(c) test outcomes")
     kinds.legend(fontsize=6, frameon=False)
 
