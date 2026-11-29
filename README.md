@@ -1,9 +1,9 @@
 # GRPO fine-tuning of Qwen2.5-0.5B-Instruct for arithmetic
 
 This project trains `Qwen/Qwen2.5-0.5B-Instruct` on the given arithmetic questions with GRPO, the
-reinforcement learning method from the DeepSeekMath paper. We use TRL's `GRPOTrainer` and train a small LoRA
-adapter. The base model and the trained model are both scored with the given `evaluate_checkpoint.py`, which we
-did not change.
+reinforcement learning method from the DeepSeekMath paper. It uses TRL's `GRPOTrainer` and trains a small LoRA
+adapter. The base model and the trained model are both scored with the given `evaluate_checkpoint.py`, which is
+unchanged.
 
 ## Results
 
@@ -42,8 +42,8 @@ code/
 
 ## Requirements
 
-You need Python 3.13 and one NVIDIA GPU with CUDA. We used an RTX PRO 6000 with 96 GB, and training used about
-60 GB. The base model is about 1 GB and is downloaded from the Hugging Face Hub the first time it is needed.
+You need Python 3.13 and one NVIDIA GPU with CUDA. The run used an RTX PRO 6000 with 96 GB, and training used
+about 60 GB. The base model is about 1 GB and is downloaded from the Hugging Face Hub the first time it is needed.
 
 ## Installation
 
@@ -96,8 +96,8 @@ python -m src.train --config configs/grpo_lora.yaml --name grpo-lora
 
 The script saves a checkpoint every 25 steps in `runs/grpo-lora/checkpoint-<step>/`. After each save it scores
 the 200 validation questions with the given `evaluate()` and writes the score to `runs/grpo-lora/validation.jsonl`.
-At the end it copies the checkpoint with the best validation score to `runs/grpo-lora/best/`. In our run the best
-step was 200, with 80.0% on validation.
+At the end it copies the checkpoint with the best validation score to `runs/grpo-lora/best/`. In the submitted run
+the best step was 200, with 80.0% on validation.
 
 ### 3. Test evaluation
 
@@ -112,7 +112,7 @@ the given `evaluate_checkpoint()` with its default settings and write a JSON fil
 
 You can also run the given script directly. Set `checkpoint_path = ROOT / "../checkpoint"` in
 `evaluate_checkpoint.py` and run `python evaluate_checkpoint.py`. Note that its `__main__` block uses batch size
-4, while our reported numbers use the default batch size of 1.
+4, while the reported numbers use the default batch size of 1.
 
 ### 4. Failure analysis, optional
 

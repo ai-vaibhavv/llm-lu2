@@ -79,7 +79,7 @@
 \begin{itemize}
   \item Qwen2.5-0.5B-Instruct~\cite{qwen2024qwen25} is frozen and a LoRA adapter~\cite{hu2022lora} (8.8M
         parameters, 1.75\%) is trained with TRL~\cite{vonwerra2020trl} and PEFT~\cite{mangrulkar2022peft}.
-  \item From \texttt{train.txt} (seed 42) we keep 200 questions for validation and 1{,}600 for training. The 100 test
+  \item From \texttt{train.txt} (seed 42), 200 questions are kept for validation and 1{,}600 for training. The 100 test
         questions are used only for the two test runs.
   \item Training uses the evaluator's prompt. The reward is 1 if the last \verb|\boxed{}| holds the right number
         (the evaluator's parser), plus 0.2 for exactly one boxed number.
@@ -111,7 +111,7 @@
 \end{table}
 \begin{itemize}
   \item Test accuracy rose from 30\% to 80\%, which is \textbf{+50 percentage points} or \textbf{+166.7\%}
-        relative. 53 questions were fixed, 3 broke and 17 stayed wrong. We submitted step 200, the best on validation.
+        relative. 53 questions were fixed, 3 broke and 17 stayed wrong. Step 200, the best on validation, was submitted.
 \end{itemize}
 
 \section{Brief Analysis}
@@ -172,8 +172,8 @@ training arguments saved with the checkpoint.
 
 \newpage
 \section{Failure Cases on the Test Set}\label{app:examples}
-We read all 100 test answers of both models. Table~\ref{tab:failures} counts the outcomes, and the boxes below show
-the same question before and after GRPO. We chose two fixed answers, one that is still wrong and one that broke. Long answers are cut at [\dots].
+All 100 test answers of both models were read by hand. Table~\ref{tab:failures} counts the outcomes, and the boxes below show
+the same question before and after GRPO. The examples are two fixed answers, one that is still wrong and one that broke. Long answers are cut at [\dots].
 
 \begin{table}[h]
   \centering
