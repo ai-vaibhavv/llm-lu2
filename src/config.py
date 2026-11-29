@@ -8,7 +8,8 @@ def load_config(path: str, overrides: list[str]) -> dict:
 
     Args:
         path: YAML config file.
-        overrides: strings like "training.learning_rate=1e-5", values read as YAML.
+        overrides: strings like "training.learning_rate=1e-5", each converted to the type
+            of the value it replaces (YAML alone reads 1e-5 as a string).
 
     Returns:
         The config as a nested dict.
@@ -21,5 +22,5 @@ def load_config(path: str, overrides: list[str]) -> dict:
         section = config
         for name in sections:
             section = section[name]
-        section[field] = yaml.safe_load(value)
+        section[field] = type(section[field])(yaml.safe_load(value))
     return config
