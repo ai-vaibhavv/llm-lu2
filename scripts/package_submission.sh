@@ -13,6 +13,7 @@ mkdir -p "$out/code" "$out/checkpoint"
 cp "$repo/report.pdf" "$out/report.pdf"
 cp "$repo/README.md" "$out/"
 cp -r "$repo/src" "$repo/configs" "$out/code/"
+rm "$out/code/src/failures.py" "$out/code/src/plots.py"
 cp "$repo/evaluate_checkpoint.py" "$repo/requirements.txt" "$repo/pyproject.toml" "$repo/uv.lock" "$out/code/"
 cp "$checkpoint"/{adapter_config.json,adapter_model.safetensors,tokenizer.json,tokenizer_config.json,chat_template.jinja} \
     "$out/checkpoint/"

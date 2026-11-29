@@ -33,8 +33,6 @@ code/
   src/train.py                 training script with GRPO and LoRA
   src/validate.py              scores the validation set during training with the given evaluate()
   src/evaluate.py              scores the base model or a checkpoint on the test set
-  src/failures.py              sorts wrong answers by type and compares two runs
-  src/plots.py                 draws Fig. 2 of the report
   src/config.py                reads the YAML config and command-line overrides
   requirements.txt             exact package versions for Python 3.13
   pyproject.toml, uv.lock      the same versions for uv
@@ -113,17 +111,6 @@ the given `evaluate_checkpoint()` with its default settings and write a JSON fil
 You can also run the given script directly. Set `checkpoint_path = ROOT / "../checkpoint"` in
 `evaluate_checkpoint.py` and run `python evaluate_checkpoint.py`. Note that its `__main__` block uses batch size
 4, while the reported numbers use the default batch size of 1.
-
-### 4. Failure analysis, optional
-
-```bash
-python -m src.failures results/final/<file>.json --baseline results/baseline/<file>.json --output failures.md
-python -m src.plots --run runs/grpo-lora --baseline results/baseline/<file>.json \
-    --final results/final/<file>.json --output figure
-```
-
-The first command counts the types of wrong answers and lists which questions training fixed or broke. The
-second one draws Fig. 2 of the report.
 
 ## Method
 
