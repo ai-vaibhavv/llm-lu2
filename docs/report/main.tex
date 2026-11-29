@@ -60,22 +60,19 @@
         model $\pi_{ref}$ keeps it close to the start.
   \item RLHF often uses PPO~\cite{schulman2017ppo}. It clips the token ratio $\pi_\theta/\pi_{\theta_{old}}$ to
         $[1-\varepsilon,1+\varepsilon]$ but needs a large value model.
-  \item GRPO~\cite{shao2024deepseekmath} removes the value model. It samples $G$ outputs $\{o_1,\dots,o_G\}$ for
-        each $q$, scores them with rewards $\mathbf{r}=\{r_1,\dots,r_G\}$ and gives every token of $o_i$ the advantage
-        \begin{equation}\hat A_{i,t}=\tilde r_i=\frac{r_i-\mathrm{mean}(\mathbf r)}{\mathrm{std}(\mathbf r)}.\label{eq:adv}\end{equation}
-        A group with equal rewards gives no learning signal.
-  \item GRPO then maximizes
+  \item GRPO~\cite{shao2024deepseekmath} removes the value model. For each question $q$ it samples a group of $G$
+        outputs $\{o_1,\dots,o_G\}$ from the old policy and maximizes
         {\small\begin{equation}\begin{split}
-        \mathcal{J}_{GRPO}(\theta)&=\mathbb{E}\bigl[q\sim P(Q),\{o_i\}_{i=1}^{G}\sim\pi_{\theta_{old}}(O|q)\bigr]\\
-        &\frac{1}{G}\sum_{i=1}^{G}\frac{1}{|o_i|}\sum_{t=1}^{|o_i|}\Bigl\{\min\Bigl[\ratio{i,t}\hat A_{i,t},\\
-        &\mathrm{clip}\Bigl(\ratio{i,t},1-\varepsilon,1+\varepsilon\Bigr)\hat A_{i,t}\Bigr]\\
-        &-\beta\,\mathbb{D}_{KL}\bigl[\pi_\theta\|\pi_{ref}\bigr]\Bigr\},
+        &\mathcal{J}_{GRPO}(\theta)=\mathbb{E}\bigl[q\sim P(Q),\{o_i\}_{i=1}^{G}\sim\pi_{\theta_{old}}(O|q)\bigr]\\
+        &\quad\frac{1}{G}\sum_{i=1}^{G}\frac{1}{|o_i|}\sum_{t=1}^{|o_i|}\Bigl\{\min\Bigl[\ratio{i,t}\hat A_{i,t},\\
+        &\quad\mathrm{clip}\Bigl(\ratio{i,t},1-\varepsilon,1+\varepsilon\Bigr)\hat A_{i,t}\Bigr]\\
+        &\quad-\beta\,\mathbb{D}_{KL}\bigl[\pi_\theta\|\pi_{ref}\bigr]\Bigr\}.
         \end{split}\label{eq:grpo}\end{equation}}
-        where the KL term is part of the loss, not the reward, and is estimated as~\cite{schulman2020kl}
-        {\small\begin{equation}\begin{split}
-        \mathbb{D}_{KL}\bigl[\pi_\theta\|\pi_{ref}\bigr]&=\frac{\pi_{ref}(o_{i,t}|q,o_{i,<t})}{\pi_\theta(o_{i,t}|q,o_{i,<t})}\\
-        &\quad-\log\frac{\pi_{ref}(o_{i,t}|q,o_{i,<t})}{\pi_\theta(o_{i,t}|q,o_{i,<t})}-1.
-        \end{split}\label{eq:kl}\end{equation}}
+  \item The advantage is the reward of $o_i$ compared with its group,
+        $\hat A_{i,t}=\tilde r_i=(r_i-\mathrm{mean}(\mathbf r))/\mathrm{std}(\mathbf r)$, and it is the same for every
+        token of $o_i$. A group with equal rewards gives no learning signal.
+  \item The KL term keeps $\pi_\theta$ close to $\pi_{ref}$. It is part of the loss, not the reward, and is
+        estimated per token from the ratio $\pi_{ref}/\pi_\theta$~\cite{schulman2020kl}.
 \end{itemize}
 
 \section{Experimental Setup}
@@ -119,16 +116,16 @@
 
 \section{Brief Analysis}
 \begin{itemize}
-  \item The format came first. Early groups mixed boxed and unboxed answers, so Eq.~\eqref{eq:adv} favoured the
+  \item The format came first. Early groups mixed boxed and unboxed answers, so the advantage in Eq.~\eqref{eq:grpo} favoured the
         boxed ones and the format reward rose from 0.72 to 0.98 in 15 steps.
   \item Answers got shorter. Answers written as digit-by-digit tables often lost a carry (4 of 24 right) and 5
         answers hit 512 tokens, so Eq.~\eqref{eq:grpo} pushed them down. The median length fell from 225 to 129
         tokens.
   \item Training was unstable in the middle. With one update per batch the ratio in Eq.~\eqref{eq:grpo} is 1, so
-        the clip never acted and only the KL term (Eq.~\eqref{eq:kl}) held the policy. KL hit 3.7 at step 55 and
+        the clip never acted and only the KL term of Eq.~\eqref{eq:grpo} held the policy. KL hit 3.7 at step 55 and
         validation fell to 60\%.
   \item 16 of the 20 errors and all 3 broken answers are carry mistakes, like $338743+356$ giving 342309. In 53\%
-        of groups all rewards were equal, so Eq.~\eqref{eq:adv} gave no gradient. GRPO cannot reward an answer the
+        of groups all rewards were equal, so their advantage in Eq.~\eqref{eq:grpo} was zero. GRPO cannot reward an answer the
         model never samples, so it did not learn to carry.
   \item All 4 ``less than'' questions are now right (before, only 1 of 4), but the 4 sign errors still read
         ``difference between $a$ and $b$'' as $a-b$ instead of $|a-b|$. Appendix~A has examples.
