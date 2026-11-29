@@ -86,7 +86,14 @@ with the best **validation** accuracy; test accuracy is computed only for that o
       cache (112.5 s without; static cache + compile 10.3 s, no gain). vLLM needs torch 2.14, which conflicts
       with the pinned torch 2.15.0, so it is not used. Two runs at once: 38 s/step each without MPS, 28.7 s/step
       each with CUDA MPS. Gradient checkpointing off (`055aa69`)
-- [x] 4.2 `lr2e-5` launched under MPS (`055aa69`, `configs/grpo_lora.yaml`, 2026-11-29 ~16:50 CET)
+- [x] 4.2 Budget set (user, 2026-11-29): 8 prompts x 8 completions per update, 200 steps, 1,600 prompts (12,800
+      completions), validation every 25 steps. A 500-step x 16-prompt run (`lr2e-5`, `055aa69`) was stopped at step 29
+      in favour of this. Run `grpo-lora` launched under MPS (`480a089`)
+- [x] 4.2b Settings checked against DeepSeekMath §4.1-4.2 (arXiv 2402.03300): same loss normalization (Eq. 3,
+      `loss_type: grpo`), group mean/std advantage (§4.1.2), k3 KL estimator in the loss (Eq. 4), beta 0.04,
+      single update per exploration stage. Different: G 8 (paper 64), batch 64 (paper 1024), lr 2e-5 LoRA (paper
+      1e-6 full fine-tuning of 7B), max length 512 (paper 1024, ours = evaluator limit), rule-based exact-match
+      reward (paper: learned reward model). Clip epsilon is not stated in the paper; we use PPO's 0.2
 - [ ] 4.3 Reward and validation curves pulled back
 - [ ] 4.4 Checkpoint selected by **validation accuracy** only: `checkpoint-…` (val …%)
 
