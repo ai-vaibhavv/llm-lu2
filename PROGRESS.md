@@ -79,9 +79,11 @@ Decisions taken from this:
 
 ## 4. Training
 
-Submitted run: `grpo-lora` (lr 2e-5). The checkpoint is its saved step with the best **validation** accuracy;
-test accuracy is computed only for that one checkpoint. A second run at lr 3e-4 (`grpo-lora-lr3e-4`) is
-exploration only (user, 2026-11-29): not part of checkpoint selection or the report.
+Submitted run (user, 2026-11-29, changed): **`grpo-lora-lr3e-4`, step 200**, the highest validation accuracy over both
+runs (80.0 %, 160/200, against 79.5 % for `grpo-lora` step 200; one question apart, inside the ~2.9 pp validation
+standard error). Order of events, for the record: `grpo-lora` step 200 was chosen first and scored on test (79.00 %);
+the user then chose the 3e-4 run. This choice was committed **before** the 3e-4 test score existed, and its test
+score is reported whatever it is. The report states that the 2e-5 run was also scored on test.
 
 - [x] 4.1 Throughput. Generation is ~10 s of each step: 128 completions x 512 tokens take 10.2 s with the KV
       cache (112.5 s without; static cache + compile 10.3 s, no gain). vLLM needs torch 2.14, which conflicts
@@ -101,7 +103,9 @@ exploration only (user, 2026-11-29): not part of checkpoint selection or the rep
       150 79.0 %, 175 79.0 %, 200 79.5 %. Training correctness 0.19 -> ~0.75, format 0.59 -> 0.99, mean length
       192 -> ~115 tokens, clipped 4 % -> ~0 %, KL ~0.04. ~10 s/step under MPS
       `grpo-lora-lr3e-4` (exploration only) launched (`5737dd8`, code identical to `480a089`)
-- [x] 4.4 Checkpoint selected by **validation accuracy** only: `grpo-lora/checkpoint-200` (val 79.5 %, 159/200)
+- [x] 4.4 Checkpoint selected by **validation accuracy** only: `grpo-lora-lr3e-4/checkpoint-200` (val 80.0 %, 160/200;
+      run at `5737dd8`, clean tree, override `grpo.learning_rate=3e-4`). 3e-4 validation: 33.5, 63.5, 64.0, 62.5,
+      60.0, 72.0, 76.5, 79.5, 80.0 % at steps 0-200 (dips to 60 % mid-run, recovers as the cosine schedule decays)
 
 ## 5. Post-training evaluation (assignment §3)
 
