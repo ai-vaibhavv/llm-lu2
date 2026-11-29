@@ -93,7 +93,7 @@
 \section{Hyperparameters}
 \begin{itemize}
   \item $G=8$; 8 prompts/update; 200 steps; $\beta=0.04$; one update per batch ($\mu=1$); $\epsilon=0.2$; learning rate $3{\times}10^{-4}$,
-        cosine; temperature 1.0; LoRA $r=16$, $\alpha=32$; seed 42 (Table~\ref{tab:hparams}).
+        cosine; temperature 1.0; LoRA $r=16$, $\alpha=32$; seed 42.
 \end{itemize}
 
 \section{Results}
@@ -123,35 +123,6 @@
 \bibliography{refs}
 
 \appendices
-
-\section{Hyperparameters}\label{app:hparams}
-\begin{table}[h]
-  \centering
-  \caption{All settings of the submitted run (\texttt{configs/grpo\_lora.yaml}, learning rate set on the command
-           line).}
-  \label{tab:hparams}
-  \footnotesize
-  \setlength{\tabcolsep}{3pt}
-  \begin{tabular}{@{}lp{0.62\columnwidth}@{}}
-    \toprule
-    Base model                     & Qwen/Qwen2.5-0.5B-Instruct, bf16, frozen \\
-    LoRA $r$ / $\alpha$ / dropout  & 16 / 32 / 0.05; q, k, v, o, gate, up, down \\
-    Trainable parameters           & 8{,}798{,}208 (1.75\% of 502.8M) \\
-    Group size $G$                 & 8 \\
-    Batch per update               & 32 outputs $\times$ 2 accumulation = 8 prompts $\times$ 8 \\
-    Steps / prompts                & 200 / 1{,}600 (one pass, 12{,}800 outputs) \\
-    Learning rate                  & $3{\times}10^{-4}$, cosine, 10 warmup steps \\
-    KL $\beta$ / clip $\epsilon$ / $\mu$ & 0.04 / 0.2 / 1 \\
-    Loss, advantage                & Eq.~\eqref{eq:obj}, Eq.~\eqref{eq:adv} \\
-    Sampling                       & temperature 1.0, up to 512 tokens \\
-    Reward                         & $r_\text{acc}+0.2\,r_\text{fmt}$ \\
-    Precision                      & bf16; gradient checkpointing off \\
-    Validation                     & 200 pairs of \texttt{train.txt}, every 25 steps, greedy \\
-    Seed                           & 42 (split, prompt sample, TRL) \\
-    Test evaluation                & greedy, 512 new tokens, batch 1, seed 42 \\
-    \bottomrule
-  \end{tabular}
-\end{table}
 
 \section{Failure Cases on the Test Set}\label{app:examples}
 All 100 test responses of both models were read by hand. Table~\ref{tab:failures} counts outcomes by kind; the boxes

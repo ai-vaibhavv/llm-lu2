@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Build the submission zip (CLAUDE.md, Submission). Usage: scripts/package_submission.sh NAME CHECKPOINT_DIR
+# Build the submission zip. Usage: scripts/package_submission.sh NAME CHECKPOINT_DIR
 set -euo pipefail
 
 name="$1"
@@ -12,9 +12,8 @@ mkdir -p "$out/code" "$out/checkpoint"
 
 cp "$repo/docs/report/main.pdf" "$out/report.pdf"
 cp "$repo/README.md" "$out/"
-cp -r "$repo/src" "$repo/configs" "$repo/scripts" "$repo/tests" "$out/code/"
+cp -r "$repo/src" "$repo/configs" "$out/code/"
 cp "$repo/evaluate_checkpoint.py" "$repo/requirements.txt" "$repo/pyproject.toml" "$repo/uv.lock" "$out/code/"
-mkdir -p "$out/code/data"
 cp "$checkpoint"/{adapter_config.json,adapter_model.safetensors,tokenizer.json,tokenizer_config.json,chat_template.jinja} \
     "$out/checkpoint/"
 

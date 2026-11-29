@@ -6,12 +6,10 @@ venv/
 .pytest_cache/
 .env
 .molab/*
-!.molab/README.md
 runs/
 results/*
 !results/baseline/
 !results/final-lr3e-4/
-!results/analysis/
 *.safetensors
 *.bin
 *.pt
