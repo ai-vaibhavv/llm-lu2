@@ -92,6 +92,7 @@ src/
   rewards.py      GRPO reward functions (correctness via the evaluator's numeric_answer, format)
   validate.py     validation callback (the given evaluate() on the held-out split), best-checkpoint pick
   evaluate.py     baseline and checkpoint test runs through the given evaluator, summary into results/
+  plots.py        the report figure (training curves, test outcomes before/after)
 configs/*.yaml    hyperparameters of each run, diffable and citable
 tests/            mirrors src/ (tests/test_rewards.py tests src/rewards.py)
 scripts/          molab-side helpers: setup, data upload, pull back, package_submission.sh
